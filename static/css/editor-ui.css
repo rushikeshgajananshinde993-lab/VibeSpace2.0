@@ -1,0 +1,136 @@
+/* ==========================================================================
+   VibeSpace — editor visual layer
+   Loaded after editor.css. Keeps every structural class/id intact while
+   giving the workspace the Aurora look.
+   ========================================================================== */
+
+/* The editor is an in-flow flex child so the output panel stays clickable. */
+#editor-host { position: relative; flex: 1; min-height: 160px; }
+
+.editor-body {
+    background:
+        radial-gradient(900px 500px at 12% -10%, rgba(124, 92, 255, .14), transparent 60%),
+        radial-gradient(700px 420px at 100% 0%, rgba(34, 211, 238, .09), transparent 60%),
+        var(--bg);
+}
+
+.editor-toolbar {
+    padding: 9px 16px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom-color: var(--border-strong, var(--border));
+}
+.e-logo a {
+    background: linear-gradient(135deg, var(--primary-2, #a78bfa), var(--cyan, #22d3ee));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+.e-code {
+    border: 1px solid rgba(251, 191, 36, .3);
+    background: rgba(251, 191, 36, .1);
+    letter-spacing: .08em;
+    font-size: .76rem;
+}
+.editor-toolbar select {
+    border-radius: 9px;
+    padding: 6px 10px;
+    transition: border-color .18s, box-shadow .18s;
+}
+.editor-toolbar select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--ring);
+}
+.ctl-group { border-right-color: var(--border-strong, var(--border)); }
+.user-chip {
+    background: linear-gradient(135deg, rgba(124, 92, 255, .14), rgba(34, 211, 238, .1));
+    border-color: rgba(124, 92, 255, .28);
+}
+
+/* View-only banner */
+.ro-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(251, 191, 36, .12);
+    border-bottom: 1px solid rgba(251, 191, 36, .35);
+    color: var(--warning);
+    padding: 7px 16px;
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+/* Explorer + tabs */
+.explorer {
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border-right-color: var(--border-strong, var(--border));
+}
+.tabs-bar {
+    background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+.tab.active {
+    background: var(--bg);
+    box-shadow: inset 0 2px 0 var(--primary);
+}
+
+/* Output panel */
+.output-panel {
+    background: color-mix(in srgb, var(--bg-2, #0b0d13) 94%, transparent);
+    border-top-color: var(--border-strong, var(--border));
+}
+.otab { border-radius: 8px 8px 0 0; transition: color .18s, background .18s; }
+.otab:hover { background: rgba(124, 92, 255, .08); color: var(--text); }
+.otab.active { background: rgba(124, 92, 255, .1); }
+
+/* Right panel */
+.right-panel {
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    border-left-color: var(--border-strong, var(--border));
+}
+.panel-head {
+    background: color-mix(in srgb, var(--panel-light) 80%, transparent);
+    font-size: .84rem;
+    letter-spacing: .01em;
+}
+.chat-msg {
+    background: color-mix(in srgb, var(--surface-2, var(--panel-light)) 70%, transparent);
+    border-color: var(--border-strong, var(--border));
+    border-radius: 10px;
+}
+.chat-form input { border-radius: 9px; }
+.chat-form input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+
+/* Status bar */
+.status-bar {
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    border-top-color: var(--border-strong, var(--border));
+}
+.sb-conn.live { text-shadow: 0 0 10px rgba(52, 211, 153, .6); }
+
+/* Modals */
+.modal > div,
+.modal-content {
+    background: var(--surface-solid, var(--panel));
+    border-color: var(--border-strong, var(--border));
+    border-radius: 18px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .5);
+}
+.modal-head h3 { margin: 0; }
+
+/* Quick open */
+.quick-open-box {
+    border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+}
+
+/* Toast (enhance.js also writes to #toast) */
+#toast { border-radius: 11px; font-weight: 600; }
+
+@media (max-width: 900px) {
+    .editor-toolbar { padding: 8px 10px; }
+}

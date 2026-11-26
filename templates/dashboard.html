@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>Dashboard — {{ app_name }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
+            <nav class="nav">
+                <a class="nav-link active" href="{{ url_for('dashboard') }}">Dashboard</a>
+                {% if user.role == 'admin' %}<a class="nav-link" href="{{ url_for('admin') }}">Admin</a>{% endif %}
+            </nav>
+            <div class="nav-actions">
+                <button class="btn btn-ghost btn-sm" type="button" data-command-palette><span class="kbd">Ctrl K</span></button>
+                <button class="btn btn-ghost btn-sm" type="button" data-shortcuts title="Keyboard shortcuts">?</button>
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+                <span class="avatar" data-avatar="{{ user.username }}" title="{{ user.username }}">{{ user.username[0]|upper }}</span>
+                <a class="btn btn-outline btn-sm" href="{{ url_for('logout') }}">Log out</a>
+            </div>
+        </div>
+    </header>
+
+    <main style="flex:1; width:100%; max-width: var(--maxw); margin: 0 auto; padding: 42px 24px 70px;">
+        <div class="reveal in" style="margin-bottom: 30px;">
+            <span class="eyebrow">Workspace</span>
+            <h1 class="section-title" style="margin-top: 14px;">
+                Welcome back, <span class="gradient-text">{{ user.username }}</span>
+            </h1>
+            <p class="section-sub" style="margin-left: 0;">
+                {% if user.role == 'admin' %}Administrator &middot; {% endif %}
+                Create a room, invite your team and start building together.
+            </p>
+        </div>
+
+        {% if error %}<div class="alert alert-error reveal in">{{ error }}</div>{% endif %}
+
+        <!-- Create / Join -->
+        <div class="feature-grid reveal in" style="grid-template-columns: 1fr 1fr; margin-bottom: 30px;">
+            <div class="card card-hover">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+                <h3>Create a coding room</h3>
+                <p style="color:var(--muted); font-size:.9rem; margin-bottom:18px;">Get a shareable link and invite friends to code with you in real time.</p>
+                <form method="POST" action="{{ url_for('room_create') }}">
+                    <div class="field">
+                        <label for="room-name">Room name</label>
+                        <input type="text" id="room-name" name="name" placeholder="e.g. Team Project" maxlength="60">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create room <span aria-hidden="true">&rarr;</span></button>
+                </form>
+            </div>
+            <div class="card card-hover">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v4M9 21H5a2 2 0 0 1-2-2v-4M21 3l-7 7M3 21l7-7"/></svg></div>
+                <h3>Join a room</h3>
+                <p style="color:var(--muted); font-size:.9rem; margin-bottom:18px;">Enter the room code a teammate shared with you.</p>
+                <form method="GET" action="{{ url_for('join_room_page') }}">
+                    <div class="field">
+                        <label for="room-code">Room code</label>
+                        <input type="text" id="room-code" name="code" placeholder="e.g. ABC123" style="text-transform:uppercase; letter-spacing:.12em;" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline">Join room</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- My rooms -->
+        <div class="card reveal in" style="margin-bottom: 26px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+                <div>
+                    <h3 style="margin:0;">My rooms</h3>
+                    <p style="color:var(--muted); font-size:.85rem;">{{ my_rooms|length }} room{{ '' if my_rooms|length == 1 else 's' }}</p>
+                </div>
+                <button class="btn btn-outline btn-sm" type="button" data-command-palette>Quick actions</button>
+            </div>
+            {% if my_rooms %}
+            <div class="feature-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                {% for room in my_rooms %}
+                <div class="panel-soft" style="padding:18px; border-radius:14px;">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                        <span class="feature-icon" style="width:36px;height:36px;flex:0 0 36px;margin:0;font-size:.9rem;">&#9678;</span>
+                        <div style="min-width:0;">
+                            <strong style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ room.name }}</strong>
+                            <span class="chip" style="padding:2px 8px; font-size:.7rem;">{{ room.room_code }}</span>
+                        </div>
+                    </div>
+                    <p style="color:var(--muted); font-size:.78rem; margin-bottom:14px;">Created {{ room.created_at }}</p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a class="btn btn-primary btn-sm" href="{{ url_for('editor', room_code=room.room_code) }}">Open</a>
+                        <button class="btn btn-outline btn-sm" type="button" data-copy="{{ request.host_url }}join/{{ room.room_code }}">Copy link</button>
+                        <a class="btn btn-ghost btn-sm" href="{{ url_for('work_history', room_id=room.id) }}">Log</a>
+                        <a class="btn btn-ghost btn-sm" href="/api/room/{{ room.room_code }}/export" title="Download all files as ZIP">ZIP</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color:var(--muted);">No rooms yet — create your first one above.</p>
+            {% endif %}
+        </div>
+
+        <!-- Toolkit -->
+        <div class="feature-grid reveal in" style="grid-template-columns: 1.2fr .8fr;">
+            <div class="card">
+                <h3>Snippet library</h3>
+                <p style="color:var(--muted); font-size:.88rem; margin-bottom:14px;">Ready-made, offline code starters across six languages.</p>
+                <button class="btn btn-outline btn-sm" type="button" id="snippets-btn">Browse snippets</button>
+                <div id="snippets-panel" style="margin-top:16px; display:none; max-height:300px; overflow:auto;"></div>
+            </div>
+            <div class="card">
+                <h3>Code runners</h3>
+                <p style="color:var(--muted); font-size:.88rem; margin-bottom:14px;">Runtimes detected on this computer.</p>
+                <div style="display:grid; gap:8px;">
+                    <div class="chip"><span class="badge-soft">Python</span> {{ tool_status.python }}</div>
+                    <div class="chip"><span class="badge-soft">Java</span> {{ tool_status.java }}</div>
+                    <div class="chip"><span class="badge-soft">.NET</span> {{ tool_status.dotnet }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% if all_rooms %}
+        <div class="card reveal in" style="margin-top:26px;">
+            <h3 style="margin-bottom:14px;">Recent rooms</h3>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Name</th><th>Code</th><th>Owner</th><th>Created</th><th></th></tr></thead>
+                    <tbody>
+                    {% for room in all_rooms %}
+                    <tr>
+                        <td>{{ room.name }}</td>
+                        <td><code>{{ room.room_code }}</code></td>
+                        <td style="color:var(--muted);">{{ room.owner_name or '—' }}</td>
+                        <td style="color:var(--muted);">{{ room.created_at }}</td>
+                        <td><a class="btn btn-outline btn-sm" href="{{ url_for('editor', room_code=room.room_code) }}">Open</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>{{ app_name }} &middot; {{ app_tagline }}</span><span>Version {{ app_version }}</span></div></footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

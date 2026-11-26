@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>{{ room.name }} | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor-ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+</head>
+<body class="editor-body{% if read_only %} read-only{% endif %}"
+      data-room-code="{{ room.room_code }}"
+      data-room-id="{{ room.id }}"
+      data-room-name="{{ room.name }}"
+      data-user='{{ {"id": user.id, "username": user.username, "role": user.role}|tojson }}'
+      data-access="{{ access }}"
+      data-read-only='{{ (access == "view")|tojson }}'
+      data-language="{{ initial_language }}"
+      data-versions='{{ versions|tojson }}'
+      data-shares='{{ shares|tojson }}'
+      data-activity='{{ activity|tojson }}'
+      data-notes='{{ notes|tojson }}'
+      data-files='{{ files|tojson }}'
+      data-active-path='{{ active_path|tojson }}'>
+
+    <!-- ================= Top toolbar ================= -->
+    <header class="editor-toolbar">
+        <div class="e-logo">
+            <button class="icon-btn" id="explorer-toggle" title="Toggle explorer (Ctrl+B)">&#9776;</button>
+            <a href="{{ url_for('dashboard') }}" title="Back to dashboard">{{ app_name }}</a>
+            <span class="e-sep">/</span>
+            <span class="e-room-name">{{ room.name }}</span>
+            <code class="e-code" id="room-code" title="Room code">{{ room.room_code }}</code>
+            <span class="access-badge access-{{ access }}">{{ access }}</span>
+        </div>
+
+        <div class="e-controls">
+            <div class="ctl-group">
+                <select id="language-select" title="Language of the open file">
+                    {% for lang in languages %}
+                    <option value="{{ lang.id }}" {% if lang.id == initial_language %}selected{% endif %}>{{ lang.label }}</option>
+                    {% endfor %}
+                </select>
+                <select id="template-select" title="Smart templates">
+                    <option value="">Template...</option>
+                    {% for lang in languages %}
+                    <option value="{{ lang.id }}">{{ lang.label }} starter</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="ctl-group">
+                <button class="btn btn-xs" id="run-btn" title="Run code (Ctrl+Enter)">&#9654; Run</button>
+                <button class="btn btn-xs btn-outline" id="analyze-btn" title="AI Code Watch">AI Scan</button>
+                <a class="btn btn-xs btn-outline" id="review-btn" href="{{ url_for('review', room_id=room.id) }}" title="Full review report">Report</a>
+            </div>
+
+            <div class="ctl-group">
+                <button class="btn btn-xs btn-outline" id="save-version-btn" title="Save a version snapshot">Save v</button>
+                <button class="btn btn-xs btn-outline" id="versions-btn" title="Version history">History</button>
+            </div>
+
+            <div class="ctl-group">
+                <button class="btn btn-xs btn-accent" id="share-btn" title="Share this work">Share</button>
+                <a class="btn btn-xs btn-outline" href="{{ url_for('work_history', room_id=room.id) }}" title="Log, history, notes and sharing">Log</a>
+                <button class="btn btn-xs btn-outline" id="copy-link-btn" title="Copy invite link">Link</button>
+            </div>
+        </div>
+
+        <div class="e-user">
+            <span class="online-count" id="online-count" title="Collaborators online">1 online</span>
+            <span class="user-chip">{{ user.username }}{% if user.role == 'admin' %} &middot; admin{% endif %}</span>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+            <a class="btn btn-xs btn-outline" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </header>
+
+    {% if read_only %}
+    <div class="ro-banner">
+        <span>&#128065; View-only access</span>
+        <span>You can read, run and preview this work, but changes are disabled. Ask the owner for an edit link.</span>
+    </div>
+    {% endif %}
+
+    <!-- ================= Main work area ================= -->
+    <div class="editor-work">
+        <aside class="explorer" id="explorer">
+            <div class="explorer-head">
+                <span>Explorer</span>
+                <span class="explorer-room">{{ room.name }}</span>
+            </div>
+            <div class="explorer-actions">
+                <button class="icon-btn" id="new-file-btn" title="New file">+ File</button>
+                <button class="icon-btn" id="new-folder-btn" title="New folder">+ Folder</button>
+                <span class="explorer-hint" title="Quick open">Ctrl+P</span>
+            </div>
+            <div class="explorer-tree" id="file-tree"></div>
+        </aside>
+
+        <div class="editor-main">
+            <div class="tabs-bar" id="tabs-bar"></div>
+            <div id="editor-host"></div>
+            <div class="panel-resizer" id="panel-resizer"></div>
+
+            <div class="output-panel" id="output-panel">
+                <div class="output-tabs">
+                    <button class="otab active" data-tab="console">Console</button>
+                    <button class="otab" data-tab="preview">Preview</button>
+                    <button class="otab" data-tab="ai">AI Code Watch <span class="otab-badge" id="ai-badge" hidden>0</span></button>
+                    <button class="otab" data-tab="log">Activity</button>
+                    <span class="otab-right">
+                        <button class="btn btn-xs btn-outline" id="clear-output-btn" title="Clear console">Clear</button>
+                        <button class="icon-btn" id="panel-min-btn" title="Minimize panel">&#9650;</button>
+                        <button class="icon-btn" id="panel-max-btn" title="Maximize panel">&#9633;</button>
+                    </span>
+                </div>
+                <div class="output-body">
+                    <pre id="console-output" class="output-view active"></pre>
+                    <iframe id="preview-frame" class="output-view" sandbox="allow-scripts allow-modals allow-forms allow-same-origin allow-popups" title="Code preview"></iframe>
+                    <div id="ai-output" class="output-view"></div>
+                    <div id="log-output" class="output-view"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= Right sidebar ================= -->
+        <div class="right-panel">
+            <div class="collab-box">
+                <div class="panel-head">
+                    <span>People (<span id="members-count">0</span>)</span>
+                    <button class="min-btn" title="Collapse">&ndash;</button>
+                </div>
+                <div class="panel-body" id="members-list"></div>
+            </div>
+
+            <div class="chat-box">
+                <div class="panel-head"><span>General Chat</span><button class="min-btn" title="Collapse">&ndash;</button></div>
+                <div class="panel-body chat-body">
+                    <div class="chat-messages" id="chat-general"></div>
+                    <form class="chat-form" data-chat="general">
+                        <input type="text" placeholder="Message the team..." autocomplete="off">
+                        <button type="submit" class="btn btn-xs">Send</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="chat-box">
+                <div class="panel-head"><span>Code Context</span><button class="min-btn" title="Collapse">&ndash;</button></div>
+                <div class="panel-body chat-body">
+                    <div class="chat-messages" id="chat-code"></div>
+                    <form class="chat-form" data-chat="code">
+                        <input type="text" placeholder="Discuss the code..." autocomplete="off">
+                        <button type="submit" class="btn btn-xs">Send</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="chat-box">
+                <div class="panel-head"><span>Media / Photos</span><button class="min-btn" title="Collapse">&ndash;</button></div>
+                <div class="panel-body chat-body">
+                    <div class="chat-messages" id="chat-media"></div>
+                    <div class="chat-form">
+                        <input type="file" id="media-upload" accept="image/*" style="display:none">
+                        <button type="button" class="btn btn-xs" data-media-upload="media-upload">Photo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-box">
+                <div class="panel-head"><span>Notes</span><button class="min-btn" title="Collapse">&ndash;</button></div>
+                <div class="panel-body chat-body">
+                    <div class="chat-messages" id="notes-list"></div>
+                    <form class="chat-form" id="note-form">
+                        <input type="text" id="note-input" placeholder="Leave a note for the team..." autocomplete="off">
+                        <button type="submit" class="btn btn-xs">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= Status bar ================= -->
+    <footer class="status-bar">
+        <span class="sb-item sb-file" id="sb-file" title="Open file">&mdash;</span>
+        <span class="sb-item sb-lang" id="sb-lang" title="Language">python</span>
+        <span class="sb-item sb-pos" id="sb-pos" title="Cursor position">Ln 1, Col 1</span>
+        <span class="sb-item sb-saved" id="sb-saved" title="Auto-save status"></span>
+        <span class="sb-spacer"></span>
+        <span class="sb-item" id="sb-online" title="Collaborators online">1 online</span>
+        <span class="sb-item sb-conn" id="sb-conn" title="Live connection">&#9679; Live</span>
+        <span class="sb-item sb-room" title="Room code">{{ room.room_code }}</span>
+    </footer>
+
+    <!-- ================= Quick open (Ctrl+P) ================= -->
+    <div class="quick-open" id="quick-open" hidden>
+        <div class="quick-open-box">
+            <input type="text" id="quick-open-input" placeholder="Type a file name..." autocomplete="off" spellcheck="false">
+            <div class="quick-open-list" id="quick-open-list"></div>
+        </div>
+    </div>
+
+    <!-- ================= Version history modal ================= -->
+    <div class="modal" id="versions-modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-head">
+                <h3>Version History</h3>
+                <button class="btn btn-xs btn-outline" data-close="versions-modal">Close</button>
+            </div>
+            <div class="modal-body" id="versions-list"></div>
+            <div class="modal-body" id="version-diff" style="display:none;">
+                <h4>Comparing with the current files</h4>
+                <pre id="diff-text"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= Share modal ================= -->
+    <div class="modal" id="share-modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-head">
+                <h3>Share "{{ room.name }}"</h3>
+                <button class="btn btn-xs btn-outline" data-close="share-modal">Close</button>
+            </div>
+            <div class="modal-body">
+                <p class="hint">
+                    Every work has its own sharing system. Create a link for a friend:
+                    they can either <strong>only view</strong> the work, or
+                    <strong>edit</strong> it together with you. Each link can be
+                    revoked at any time, and every use is written to the activity log.
+                </p>
+                <div class="share-create">
+                    <select id="share-permission" title="Permission">
+                        <option value="edit">Can edit</option>
+                        <option value="view">Can view only</option>
+                    </select>
+                    <input type="text" id="share-label" placeholder="Label (optional, e.g. 'for Ravi')" maxlength="60">
+                    <button class="btn btn-xs" id="share-create-btn">Create link</button>
+                </div>
+                <div id="share-result"></div>
+                <h4 class="section-title">Active &amp; past links</h4>
+                <div id="shares-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/vibe-socket.js') }}"></script>
+    <script src="{{ url_for('static', filename='monaco/vs/loader.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/editor-bootstrap.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/files.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/collaboration.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/runner.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ai.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/share.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/panel.js') }}"></script>
+</body>
+</html>

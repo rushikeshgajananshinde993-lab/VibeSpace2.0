@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>{{ room.name }} — Log &amp; History | {{ app_name }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/history.css') }}">
+</head>
+<body data-room-code="{{ room.room_code }}"
+      data-room-id="{{ room.id }}"
+      data-user='{{ {"id": user.id, "username": user.username, "role": user.role}|tojson }}'
+      data-access="{{ access }}"
+      data-read-only='{{ (access != "owner" and access != "edit")|tojson }}'
+      data-shares='{{ shares|tojson }}'
+      data-activity='{{ activity|tojson }}'>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
+            <nav class="nav">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link active" href="{{ url_for('work_history', room_id=room.id) }}">Log &amp; history</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+                <a class="btn btn-outline btn-sm" href="{{ url_for('editor', room_code=room.room_code) }}">Back to editor</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="history-page">
+        <div class="history-head reveal in">
+            <div>
+                <span class="eyebrow">Work log</span>
+                <h1 class="section-title" style="margin-top:12px;">{{ room.name }}</h1>
+                <p style="color:var(--muted); font-size:.9rem; margin-top:8px;">
+                    Code <code>{{ room.room_code }}</code> &middot; your access:
+                    <span class="badge-soft">{{ access }}</span>
+                </p>
+            </div>
+            <div class="history-actions">
+                <a class="btn btn-primary btn-sm" href="{{ url_for('editor', room_code=room.room_code) }}">Open editor</a>
+                <a class="btn btn-outline btn-sm" href="{{ url_for('review', room_id=room.id) }}">AI report</a>
+                <a class="btn btn-outline btn-sm" href="/api/room/{{ room.room_code }}/export">Export ZIP</a>
+            </div>
+        </div>
+
+        <div class="stat-strip reveal in" style="margin-bottom:24px;">
+            <div class="stat"><span class="stat-value">{{ versions|length }}</span><span class="stat-label">Versions</span></div>
+            <div class="stat"><span class="stat-value">{{ shares|selectattr('revoked', 'equalto', 0)|list|length }}</span><span class="stat-label">Active links</span></div>
+            <div class="stat"><span class="stat-value">{{ activity|length }}</span><span class="stat-label">Log entries</span></div>
+            <div class="stat"><span class="stat-value">{{ members|length }}</span><span class="stat-label">People</span></div>
+            <div class="stat"><span class="stat-value">{{ notes|length }}</span><span class="stat-label">Notes</span></div>
+            <div class="stat"><span class="stat-value">{{ submissions|length }}</span><span class="stat-label">Form entries</span></div>
+            <div class="stat"><span class="stat-value">{{ messages|length }}</span><span class="stat-label">Messages</span></div>
+        </div>
+
+        <div class="history-cols">
+            <div>
+                <section class="card history-box reveal in" style="margin-bottom:20px;">
+                    <h3 style="margin-bottom:14px;">Activity log <span class="chip" style="font-size:.7rem;">newest first</span></h3>
+                    <div class="filter-row" id="log-filters">
+                        <button class="active" type="button" data-f="all">All</button>
+                        <button type="button" data-f="share">Sharing</button>
+                        <button type="button" data-f="code">Code &amp; versions</button>
+                        <button type="button" data-f="people">People</button>
+                    </div>
+                    <div class="table-wrap" style="max-height:480px; overflow:auto;">
+                        <table class="data-table" id="log-table">
+                            <thead><tr><th>When</th><th>Who</th><th>Action</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    {% if not activity %}<p style="color:var(--muted); font-size:.88rem; padding:12px;">No activity recorded yet.</p>{% endif %}
+                </section>
+
+                <section class="card history-box reveal in">
+                    <h3 style="margin-bottom:14px;">Version history <span class="chip" style="font-size:.7rem;">{{ versions|length }} snapshot(s)</span></h3>
+                    {% if versions %}
+                    <div class="table-wrap" style="max-height:400px; overflow:auto;">
+                        <table class="data-table">
+                            <thead><tr><th>#</th><th>Who</th><th>Language</th><th>Saved</th><th>Size</th><th></th></tr></thead>
+                            <tbody>
+                            {% for v in versions %}
+                            <tr>
+                                <td class="mono">{{ loop.index }}</td>
+                                <td>{{ v.username or '—' }}</td>
+                                <td><span class="chip" style="font-size:.72rem;">{{ v.language }}</span></td>
+                                <td class="mono" style="color:var(--muted);">{{ v.created_at }}</td>
+                                <td class="mono" style="color:var(--muted);">{{ v.code|length }} ch</td>
+                                <td>{% if access != 'view' %}<button class="btn btn-outline btn-sm" type="button" data-ver="{{ v.id }}">Restore</button>{% else %}<span class="chip">view only</span>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--muted);">No versions saved yet. Press <strong>Save v</strong> in the editor.</p>
+                    {% endif %}
+                </section>
+            </div>
+
+            <div>
+                <section class="card history-box reveal in" style="margin-bottom:20px;">
+                    <h3 style="margin-bottom:14px;">Sharing <span class="chip" style="font-size:.7rem;">per-work links</span></h3>
+                    {% if access == 'view' %}
+                    <p style="color:var(--muted); font-size:.88rem;">You have view-only access, so you cannot create or revoke links.</p>
+                    {% else %}
+                    <div class="share-create">
+                        <select id="share-permission" title="Permission">
+                            <option value="edit">Can edit</option>
+                            <option value="view">Can view only</option>
+                        </select>
+                        <input type="text" id="share-label" placeholder="Label (e.g. 'for Ravi')" maxlength="60">
+                        <button class="btn btn-primary btn-sm" type="button" id="share-create-btn">Create</button>
+                    </div>
+                    {% endif %}
+                    <div id="shares-list" style="margin-top:12px;"></div>
+                </section>
+
+                <section class="card history-box reveal in" style="margin-bottom:20px;">
+                    <h3 style="margin-bottom:14px;">People &amp; access</h3>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>User</th><th>Access</th><th>Joined</th></tr></thead>
+                            <tbody>
+                            <tr>
+                                <td>{{ room.owner_name or room.name }} <span class="chip" style="font-size:.7rem;">owner</span></td>
+                                <td><span class="badge-soft">owner</span></td>
+                                <td class="mono" style="color:var(--muted);">{{ room.created_at }}</td>
+                            </tr>
+                            {% for m in members %}
+                            {% if m.user_id != room.owner_id %}
+                            <tr>
+                                <td>{{ m.display_name or ('user #' ~ m.user_id) }}</td>
+                                <td><span class="chip" style="font-size:.72rem;">{{ m.access_level }}</span></td>
+                                <td class="mono" style="color:var(--muted);">{{ m.joined_at }}</td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card history-box reveal in" style="margin-bottom:20px;">
+                    <h3 style="margin-bottom:14px;">Notes</h3>
+                    {% for n in notes %}
+                    <div class="panel-soft" style="padding:10px 12px; border-radius:10px; margin-bottom:8px;">
+                        <div style="color:var(--primary-2); font-weight:700; font-size:.82rem;">{{ n.username or '?' }} <span style="color:var(--muted); font-weight:400;">{{ n.created_at }}</span></div>
+                        <div style="font-size:.88rem; margin-top:4px;">{{ n.body }}</div>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--muted);">No notes yet.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="card history-box reveal in" style="margin-bottom:20px;">
+                    <h3 style="margin-bottom:14px;">Form submissions <span class="chip" style="font-size:.7rem;">{{ submissions|length }}</span></h3>
+                    <p style="color:var(--muted); font-size:.8rem; margin-bottom:12px;">
+                        Data entered into HTML forms you run in this work is stored here (SQLite).
+                    </p>
+                    {% for s in submissions %}
+                    <div class="panel-soft" style="padding:10px 12px; border-radius:10px; margin-bottom:8px;">
+                        <div style="color:var(--primary-2); font-weight:700; font-size:.82rem;">
+                            #{{ s.id }} &middot; {{ s.form_name }}
+                            <span style="color:var(--muted); font-weight:400;">{{ s.created_at }}</span>
+                        </div>
+                        <div style="font-size:.84rem; margin-top:6px; word-break:break-word;">
+                            {% for key, value in s.fields.items() %}
+                            <div><strong>{{ key }}:</strong> {{ value }}</div>
+                            {% else %}
+                            <em>No fields</em>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--muted);">No form submissions yet. Run your HTML form in the editor and press Submit.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="card history-box reveal in">
+                    <h3 style="margin-bottom:14px;">Chat log</h3>
+                    <div style="max-height:300px; overflow:auto;">
+                        {% for m in messages %}
+                        <div class="panel-soft" style="padding:10px 12px; border-radius:10px; margin-bottom:8px;">
+                            <div style="color:var(--primary-2); font-weight:700; font-size:.82rem;">{{ m.username or '?' }} <span style="color:var(--muted); font-weight:400;">{{ m.created_at }}</span></div>
+                            <div style="font-size:.88rem; margin-top:4px;">
+                                {% if m.message_type == 'media' and m.content.startswith('data:image') %}<em>[image]</em>{% else %}{{ m.content }}{% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <p style="color:var(--muted);">No messages yet.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>{{ app_name }} &middot; Work log</span><span>Final Year B.Sc. IT Project</span></div></footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vibe-socket.js') }}"></script>
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+<script src="{{ url_for('static', filename='js/room-socket.js') }}"></script>
+<script src="{{ url_for('static', filename='js/share.js') }}"></script>
+</body>
+</html>

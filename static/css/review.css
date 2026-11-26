@@ -1,0 +1,78 @@
+/* VibeSpace — AI review report styles */
+.review-layout { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 42px 24px 70px; flex: 1; }
+
+.score-ring {
+    --score: 0;
+    width: 132px; height: 132px;
+    flex: 0 0 132px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    position: relative;
+    background: conic-gradient(var(--primary) calc(var(--score) * 1%), var(--surface-2) 0);
+    box-shadow: 0 0 0 8px rgba(124, 92, 255, 0.08), var(--shadow-sm);
+}
+.score-ring::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+    border-radius: 50%;
+    background: var(--surface-solid);
+}
+.score-value {
+    position: relative;
+    font-size: 2.1rem;
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+.score-value small { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 6px; }
+
+.grade-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid rgba(124, 92, 255, .4);
+    background: rgba(124, 92, 255, .12);
+    color: var(--primary-2);
+    font-size: .82rem; font-weight: 750;
+}
+
+.sev-pill { padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+.sev-HIGH { background: rgba(251,113,133,.18); color: var(--danger); }
+.sev-MEDIUM { background: rgba(251,191,36,.18); color: var(--warning); }
+.sev-LOW { background: rgba(148,163,184,.2); color: var(--muted); }
+
+.finding {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: var(--surface-2);
+}
+.finding.sev-high-border { border-left-color: var(--danger); }
+.finding.sev-medium-border { border-left-color: var(--warning); }
+.finding-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+.finding-problem { font-weight: 700; }
+.finding-line { color: var(--muted); font-size: .8rem; font-family: var(--mono); }
+.finding-expl { color: var(--muted); font-size: .88rem; margin-bottom: 6px; }
+.finding-reco { font-size: .88rem; }
+.finding-reco::before { content: "\2192 "; color: var(--success); font-weight: 800; }
+
+.review-section { margin-top: 18px; }
+.review-section h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.review-section h3::before { content: ""; width: 4px; height: 20px; border-radius: 4px; background: linear-gradient(var(--primary), var(--cyan)); }
+.review-empty { color: var(--muted); font-size: .9rem; }
+
+.code-preview {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: .8rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
+    overflow: auto;
+}

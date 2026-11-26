@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>AI Review — {{ room.name }} | {{ app_name }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/review.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
+            <nav class="nav">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link active" href="{{ url_for('editor', room_code=room.room_code) }}">Back to editor</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+                <a class="btn btn-outline btn-sm" href="{{ url_for('logout') }}">Log out</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="review-layout">
+        <div class="reveal in" style="margin-bottom:26px;">
+            <span class="eyebrow">Offline AI Code Watch</span>
+            <h1 class="section-title" style="margin-top:14px;">Code review <span class="gradient-text">report</span></h1>
+            <p class="section-sub" style="margin-left:0;">
+                Room <strong>{{ room.name }}</strong> &middot; <code>{{ room.room_code }}</code> &middot; language: <span class="badge-soft">{{ language }}</span>
+            </p>
+        </div>
+
+        {% if report %}
+        <div class="card reveal in" style="display:flex; align-items:center; gap:28px; flex-wrap:wrap;">
+            <div class="score-ring" style="--score: {{ report.summary.score }};">
+                <div class="score-value">{{ report.summary.score }}<small>out of 100</small></div>
+            </div>
+            <div style="flex:1; min-width:260px;">
+                <span class="grade-pill">&#9733; {{ report.summary.grade }}</span>
+                <p style="margin:12px 0 8px; font-weight:600;">{{ report.summary.verdict }}</p>
+                <p style="color:var(--muted); font-size:.9rem; margin-bottom:14px;">{{ report.summary.summary_text }}</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <span class="sev-pill sev-HIGH">{{ report.summary.high }} HIGH</span>
+                    <span class="sev-pill sev-MEDIUM">{{ report.summary.medium }} MEDIUM</span>
+                    <span class="sev-pill sev-LOW">{{ report.summary.low }} LOW</span>
+                </div>
+                <p style="color:var(--muted); font-size:.8rem; margin-top:14px;">Deterministic rule-based static analysis — no cloud model, no internet required.</p>
+            </div>
+        </div>
+
+        {% set section_order = ['SUMMARY','BUGS','SECURITY','CODE_QUALITY','COMPLEXITY','PERFORMANCE','RECOMMENDATIONS'] %}
+        {% for section in section_order %}
+        <div class="card review-section reveal">
+            <h3>{{ section.replace('_', ' ') }}</h3>
+            {% set items = report.sections.get(section, []) %}
+            {% if items %}
+                {% for item in items %}
+                <div class="finding {% if item.severity == 'HIGH' %}sev-high-border{% elif item.severity == 'MEDIUM' %}sev-medium-border{% endif %}">
+                    <div class="finding-top">
+                        {% if item.severity %}<span class="sev-pill sev-{{ item.severity }}">{{ item.severity }}</span>{% endif %}
+                        <span class="finding-problem">{{ item.problem }}</span>
+                        {% if item.line %}<span class="finding-line">Line {{ item.line }}</span>{% endif %}
+                    </div>
+                    {% if item.explanation %}<p class="finding-expl">{{ item.explanation }}</p>{% endif %}
+                    {% if item.recommendation %}<p class="finding-reco">{{ item.recommendation }}</p>{% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="review-empty">No issues in this section. &#10003;</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="card review-section reveal">
+            <h3>Analyzed code <span class="chip" style="font-size:.7rem;">first 2000 characters</span></h3>
+            <pre class="code-preview">{{ code_text }}</pre>
+        </div>
+
+        {% else %}
+        <div class="card reveal in" style="text-align:center; padding:52px 24px;">
+            <div style="font-size:2.6rem; margin-bottom:12px;">&#128196;</div>
+            <h3>No code saved yet</h3>
+            <p style="color:var(--muted); margin:10px auto 20px; max-width:460px;">
+                Write some code in the editor, save a version, then come back to generate the full review report.
+            </p>
+            <a class="btn btn-primary" href="{{ url_for('editor', room_code=room.room_code) }}">Go to editor</a>
+        </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>{{ app_name }} &middot; Offline AI Review</span><span>Final Year B.Sc. IT Project</span></div></footer>
+</div>
+<div id="toast" class="toast"></div>
+</body>
+</html>

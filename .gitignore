@@ -1,0 +1,15 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.sqlite3
+*.key
+database/
+data/
+workspace/
+staticfiles/
+.vscode/
+.idea/

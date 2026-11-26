@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>Create account — {{ app_name }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
+            <nav class="nav"><a class="nav-link" href="{{ url_for('home') }}">Home</a><a class="nav-link" href="{{ url_for('login') }}">Log in</a></nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="auth-layout">
+        <div class="auth-visual reveal in">
+            <div class="auth-orbit"></div>
+            <span class="eyebrow">Join the workspace</span>
+            <h2>Build better,<br><span class="gradient-text">together.</span></h2>
+            <p>One account gives you rooms, live collaboration, instant code execution and an offline AI reviewer — all in one portable app.</p>
+            <div class="auth-bullets">
+                <div class="auth-bullet"><span>&#10003;</span> Your first account becomes the admin</div>
+                <div class="auth-bullet"><span>&#10003;</span> Share rooms with view or edit links</div>
+                <div class="auth-bullet"><span>&#10003;</span> Works offline, no subscription required</div>
+            </div>
+        </div>
+
+        <div class="auth-panel reveal delay-1 in">
+            <div class="card auth-card">
+                <h2>Create your account</h2>
+                <p class="sub">It only takes a moment.</p>
+
+                {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+                <form method="POST" action="{{ url_for('register') }}">
+                    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" placeholder="3–20 letters or numbers" autocomplete="username" required autofocus>
+                    </div>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="At least 4 characters" autocomplete="new-password" required>
+                    </div>
+                    <div class="field">
+                        <label for="confirm">Confirm password</label>
+                        <input type="password" id="confirm" name="confirm" placeholder="Repeat your password" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">Create account <span aria-hidden="true">&rarr;</span></button>
+                </form>
+
+                <p class="auth-foot">Already have an account? <a href="{{ url_for('login') }}">Log in here</a></p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>{{ app_name }} &middot; Final Year B.Sc. IT Project</span></div></footer>
+</div>
+<div id="toast" class="toast"></div>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <meta name="description" content="{{ tagline }} — code together in real time, run instantly, review offline.">
+    <title>{{ app_name }} — {{ tagline }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+</head>
+<body>
+<div class="app-shell">
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}">
+                <span class="logo-mark">V</span>
+                <span>{{ app_name }}</span>
+            </a>
+            <nav class="nav">
+                <a class="nav-link active" href="{{ url_for('home') }}">Home</a>
+                <a class="nav-link" href="#features">Features</a>
+                <a class="nav-link" href="#how">How it works</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
+                    <span class="theme-icon">&#9782;</span>
+                </button>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Log in</a>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Get started</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ================= HERO ================= -->
+        <section class="hero">
+            <div class="hero-grid">
+                <div class="hero-copy reveal in">
+                    <span class="eyebrow">The collaborative coding workspace</span>
+                    <h1 class="hero-title">
+                        Code together.<br>
+                        <span class="gradient-text">Think together.</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        {{ tagline }}. A single workspace for live editing, team chat, instant code
+                        execution and offline AI review — portable enough to run from a pendrive.
+                    </p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">
+                            Start coding free <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <a class="btn btn-outline btn-lg" href="{{ url_for('login') }}">Log in</a>
+                    </div>
+                    <div class="hero-chips">
+                        <span class="chip">&#9679; Real-time sync</span>
+                        <span class="chip">&#9679; 100% offline</span>
+                        <span class="chip">&#9679; No API keys</span>
+                        <span class="chip">&#9679; v{{ version }}</span>
+                    </div>
+                </div>
+
+                <div class="hero-visual reveal delay-2 in">
+                    <div class="code-window">
+                        <div class="cw-bar">
+                            <span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span>
+                            <span class="cw-title">main.py &nbsp;—&nbsp; Team Project</span>
+                            <span class="cw-live">3 online</span>
+                        </div>
+                        <div class="cw-body">
+                            <div class="code-line"><span class="ln">1</span><span><span class="tok-com"># your team is right here with you</span></span></div>
+                            <div class="code-line"><span class="ln">2</span><span><span class="tok-key">from</span> flask <span class="tok-key">import</span> Flask</span></div>
+                            <div class="code-line"><span class="ln">3</span><span></span></div>
+                            <div class="code-line"><span class="ln">4</span><span><span class="tok-fn">app</span> = Flask(<span class="tok-str">__name__</span>)</span></div>
+                            <div class="code-line"><span class="ln">5</span><span></span></div>
+                            <div class="code-line"><span class="ln">6</span><span><span class="tok-key">@app</span>.route(<span class="tok-str">"/"</span>)</span></div>
+                            <div class="code-line"><span class="ln">7</span><span><span class="tok-key">def</span> <span class="tok-fn">home</span>():</span></div>
+                            <div class="code-line"><span class="ln">8</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tok-key">return</span> <span class="tok-str">"Built together &#10024;"</span><span class="cw-cursor"></span></span></div>
+                            <div class="code-line"><span class="ln">9</span><span></span></div>
+                            <div class="code-line"><span class="ln">10</span><span><span class="tok-fn">app</span>.run(<span class="tok-str">"0.0.0.0"</span>, <span class="tok-num">5566</span>)</span></div>
+                        </div>
+                        <div class="cw-presence">
+                            <span class="avatar avatar-sm" data-avatar="Rushikesh">R</span>
+                            <span class="avatar avatar-sm" data-avatar="Aditi Patil">A</span>
+                            <span class="avatar avatar-sm" data-avatar="Ravi Kumar">R</span>
+                            <span>Rushikesh, Aditi and Ravi are editing this file</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= STATS ================= -->
+        <section class="section" style="padding-top: 20px;">
+            <div class="stat-strip reveal">
+                <div class="stat"><span class="stat-value">Live</span><span class="stat-label">Collaborative editing</span></div>
+                <div class="stat"><span class="stat-value">3</span><span class="stat-label">Chat channels</span></div>
+                <div class="stat"><span class="stat-value">4</span><span class="stat-label">Runtimes supported</span></div>
+                <div class="stat"><span class="stat-value">0</span><span class="stat-label">Cloud APIs needed</span></div>
+            </div>
+        </section>
+
+        <!-- ================= FEATURES ================= -->
+        <section class="section" id="features">
+            <div class="section-head reveal">
+                <span class="eyebrow">Everything in one place</span>
+                <h2 class="section-title">Built for the way teams actually <span class="gradient-text">build</span></h2>
+                <p class="section-sub">No tab-switching. No setup friction. Just a fast, shared space to write, run and improve code.</p>
+            </div>
+            <div class="feature-grid">
+                <article class="card card-hover feature-card reveal">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+                    <h3>Live collaboration</h3>
+                    <p>Watch code appear as your teammates type. See their cursors, presence and access level in real time.</p>
+                </article>
+                <article class="card card-hover feature-card reveal delay-1">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
+                    <h3>Three chat channels</h3>
+                    <p>Keep general discussion, code context and shared media separate, so conversations stay useful.</p>
+                </article>
+                <article class="card card-hover feature-card reveal delay-2">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="m8 9-4 3 4 3"/><path d="m16 9 4 3-4 3"/><path d="m14 5-4 14"/></svg></div>
+                    <h3>Run code instantly</h3>
+                    <p>Preview HTML/CSS/JS in the browser and execute Python, Java or C# on the server with one click.</p>
+                </article>
+                <article class="card card-hover feature-card reveal">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+                    <h3>Offline AI Code Watch</h3>
+                    <p>Rule-based static analysis finds security risks, bugs and quality issues — no internet, no API key.</p>
+                </article>
+                <article class="card card-hover feature-card reveal delay-1">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+                    <h3>Version history</h3>
+                    <p>Save snapshots of every file, compare changes and restore an earlier state with a single click.</p>
+                </article>
+                <article class="card card-hover feature-card reveal delay-2">
+                    <div class="feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                    <h3>Your own file explorer</h3>
+                    <p>Create folders and files inside each room, rename, delete and quick-open with Ctrl+P.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ================= HOW ================= -->
+        <section class="section" id="how" style="padding-top: 20px;">
+            <div class="section-head reveal">
+                <span class="eyebrow">Up and running in minutes</span>
+                <h2 class="section-title">Three steps to your first <span class="gradient-text">shared room</span></h2>
+            </div>
+            <div class="step-grid">
+                <div class="step reveal"><h3>Create your account</h3><p>Register in seconds. The first account automatically becomes the admin.</p></div>
+                <div class="step reveal delay-1"><h3>Create or join a room</h3><p>Make a room and share its link. Friends join with view or full edit access.</p></div>
+                <div class="step reveal delay-2"><h3>Code, run and review</h3><p>Type together, run instantly, scan for issues and save every important version.</p></div>
+            </div>
+        </section>
+
+        <!-- ================= CTA ================= -->
+        <section class="section" style="padding-top: 20px;">
+            <div class="card reveal" style="max-width: var(--maxw); margin: 0 auto; text-align: center; padding: 46px 24px; background: linear-gradient(135deg, rgba(124,92,255,.14), rgba(34,211,238,.08));">
+                <h2 class="section-title" style="font-size: clamp(1.6rem,3vw,2.2rem)">Ready when you are.</h2>
+                <p class="section-sub">Open a room, invite your team and start building something together.</p>
+                <div class="hero-actions" style="justify-content: center;">
+                    <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">Create your account</a>
+                    <button class="btn btn-outline btn-lg" type="button" data-command-palette>Explore shortcuts <span class="kbd">Ctrl K</span></button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <span><strong>{{ app_name }}</strong> &middot; {{ tagline }}</span>
+            <span>Final Year B.Sc. IT Project &middot; Version {{ version }}</span>
+        </div>
+    </footer>
+</div>
+<div id="toast" class="toast"></div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b18">
+    <title>Shared work — {{ app_name }}</title>
+    <script src="{{ url_for('static', filename='js/enhance.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/enhance.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
+            <div class="nav-actions" style="margin-left:auto;">
+                <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main style="flex:1; display:grid; place-items:center; padding:50px 20px; width:100%;">
+        <div class="card reveal in" style="max-width:560px; width:100%; text-align:center; padding:40px 32px;">
+            {% if not share %}
+                <div style="font-size:2.8rem; margin-bottom:10px;">&#128269;</div>
+                <h2>This link is not valid</h2>
+                <p style="color:var(--muted); margin:12px 0 24px;">It may have been deleted or typed incorrectly. Ask the person who shared the work for a new link.</p>
+                <a class="btn btn-primary" href="{{ url_for('home') }}">Go to {{ app_name }}</a>
+
+            {% elif revoked %}
+                <div style="font-size:2.8rem; margin-bottom:10px;">&#128274;</div>
+                <h2>This link has been turned off</h2>
+                <p style="color:var(--muted); margin:12px 0 24px;">
+                    The owner of <strong>{{ room.name if room else 'this work' }}</strong> revoked access through this link. Ask them for a new one.
+                </p>
+                <a class="btn btn-outline" href="{{ url_for('home') }}">Go to {{ app_name }}</a>
+
+            {% else %}
+                <div style="font-size:2.8rem; margin-bottom:10px;">&#128279;</div>
+                <span class="eyebrow">You're invited</span>
+                <h2 style="margin-top:14px;">{{ room.name }}</h2>
+                <p style="color:var(--muted); margin:10px 0 18px;">
+                    Shared by <strong style="color:var(--text);">{{ share.created_by_name or 'a VibeSpace user' }}</strong>
+                    {% if share.label %} &middot; {{ share.label }}{% endif %}
+                </p>
+                <div class="chip" style="font-family:var(--mono); letter-spacing:.1em;">{{ room.room_code }}</div>
+                <div style="margin:20px 0;">
+                    {% if share.permission == 'edit' %}
+                    <span class="badge-soft" style="font-size:.9rem;">&#9998; Full edit access</span>
+                    {% else %}
+                    <span class="chip" style="font-size:.9rem;">&#128065; View-only access</span>
+                    {% endif %}
+                </div>
+                <p style="color:var(--muted); font-size:.9rem; margin-bottom:24px;">
+                    {% if share.permission == 'edit' %}
+                        You can change the code, run it, use AI review and add notes. Every change is recorded in the work log.
+                    {% else %}
+                        You can read the code, run it and read the report, but you cannot change anything.
+                    {% endif %}
+                </p>
+                {% if user %}
+                <a class="btn btn-primary btn-lg" href="{{ url_for('join_room_page', room_code=room.room_code, token=share.token) }}">Open the workspace &rarr;</a>
+                {% else %}
+                <a class="btn btn-primary btn-lg" href="{{ url_for('login', next=request.path) }}">Log in to open it &rarr;</a>
+                <p style="color:var(--muted); font-size:.88rem; margin-top:16px;">New here? <a href="{{ url_for('register', next=request.path) }}" style="color:var(--primary-2); font-weight:700;">Create an account</a></p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>{{ app_name }} &middot; {{ app_tagline }}</span></div></footer>
+</div>
+<div id="toast" class="toast"></div>
+</body>
+</html>

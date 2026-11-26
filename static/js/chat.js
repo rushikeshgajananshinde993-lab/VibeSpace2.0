@@ -1,0 +1,142 @@
+/* chat.js - three minimizable chat panels (general + code + media).
+ *
+ * All messages go through Socket.IO: "chat_message" event. Media photos
+ * are sent as data-URL images (base64) and stored in SQLite.
+ */
+
+(function () {
+    "use strict";
+
+    var APP = window.APP;
+    var socket = window.SOCKET;
+
+    if (!socket) { return; }
+
+    var TYPE_TO_CONTAINER = {
+        general: "chat-general",
+        code: "chat-code",
+        media: "chat-media"
+    };
+
+    function escText(s) {
+        var d = document.createElement("div");
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    window.sendChat = function (type, formOrContent) {
+        if (typeof formOrContent === "string") {
+            var content = formOrContent;
+            if (type === "media_text") { type = "media"; }
+            if (!content.trim()) { return; }
+            socket.emit("chat_message", {
+                code: APP.roomCode,
+                type: type,
+                content: content
+            });
+            return;
+        }
+        var input = formOrContent.querySelector("input");
+        var content = input.value.trim();
+        if (!content) { return; }
+        socket.emit("chat_message", {
+            code: APP.roomCode,
+            type: type,
+            content: content
+        });
+        input.value = "";
+    };
+
+    function drawMessage(msg, box) {
+        var row = document.createElement("div");
+        row.className = "chat-msg";
+        var who = document.createElement("div");
+        who.className = "chat-who";
+        who.textContent = msg.username || "Guest";
+
+        if (msg.message_type === "media" && /^data:image/.test(msg.content)) {
+            var img = document.createElement("img");
+            img.className = "chat-img";
+            img.src = msg.content;
+            img.alt = "Shared image";
+            row.appendChild(who);
+            row.appendChild(img);
+        } else {
+            var txt = document.createElement("div");
+            txt.className = "chat-text";
+            txt.textContent = msg.content;
+            row.appendChild(who);
+            row.appendChild(txt);
+        }
+        box.appendChild(row);
+    }
+
+    /* Receive new chat message */
+    socket.on("chat_new", function (msg) {
+        var containerId = TYPE_TO_CONTAINER[msg.message_type] || "chat-general";
+        var box = document.getElementById(containerId);
+        if (!box) { return; }
+        drawMessage(msg, box);
+        box.scrollTop = box.scrollHeight;
+    });
+
+    /* Load the chat history that was saved in earlier sessions. */
+    function loadHistory() {
+        fetch("/api/room/" + APP.roomCode + "/messages")
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            (d.messages || []).forEach(function (msg) {
+                var containerId = TYPE_TO_CONTAINER[msg.message_type] || "chat-general";
+                var box = document.getElementById(containerId);
+                if (box) { drawMessage(msg, box); }
+            });
+            Object.keys(TYPE_TO_CONTAINER).forEach(function (k) {
+                var b = document.getElementById(TYPE_TO_CONTAINER[k]);
+                if (b) { b.scrollTop = b.scrollHeight; }
+            });
+        })
+        .catch(function () { /* history is optional */ });
+    }
+
+    document.addEventListener("DOMContentLoaded", loadHistory);
+
+    /* Wire chat forms via data attributes (no inline JS in templates). */
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll("form[data-chat]").forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                window.sendChat(form.getAttribute("data-chat"), form);
+            });
+        });
+        document.querySelectorAll("[data-media-upload]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var input = document.getElementById(button.getAttribute("data-media-upload"));
+                if (input) { input.click(); }
+            });
+        });
+    });
+
+    /* Media upload -> data URL -> send as media chat message */
+    var upload = document.getElementById("media-upload");
+    if (upload) {
+        upload.addEventListener("change", function () {
+            var file = upload.files && upload.files[0];
+            if (!file) { return; }
+            if (file.size > 3 * 1024 * 1024) {
+                toast("Image too large (max 3 MB)");
+                return;
+            }
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                socket.emit("chat_message", {
+                    code: APP.roomCode,
+                    type: "media",
+                    content: e.target.result
+                });
+                toast("Photo sent");
+            };
+            reader.readAsDataURL(file);
+            upload.value = "";
+        });
+    }
+})();
