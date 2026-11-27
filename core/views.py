@@ -176,7 +176,7 @@ def login(request):
             request.session["user_id"] = u["id"]
             request.session["username"] = u["username"]
             request.session["role"] = u["role"]
-            request.session.set_expiry(60 * 60 * 24 * 30 if request.POST.get("remember") else 0)
+            request.session.set_expiry(60 * 60 * 24 * 30)
             return redirect(safe_next(request))
     return render(request, "login.html", ctx(request, error=error, next_url=safe_next(request)))
 
