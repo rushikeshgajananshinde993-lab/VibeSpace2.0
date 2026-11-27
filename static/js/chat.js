@@ -119,37 +119,49 @@
             row.appendChild(who);
             row.appendChild(txt);
         }
+        addDeleteMenu(row, msg);
         box.appendChild(row);
     }
 
-    /* Receive new chat message */
-    socket.on("chat_new", function (msg) {
-        var containerId = TYPE_TO_CONTAINER[msg.message_type] || "chat-general";
-        var box = document.getElementById(containerId);
-        if (!box) { return; }
-        drawMessage(msg, box);
-        box.scrollTop = box.scrollHeight;
-    });
-
-    /* Load the chat history that was saved in earlier sessions. */
-    function loadHistory() {
-        fetch("/api/room/" + APP.roomCode + "/messages")
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-            (d.messages || []).forEach(function (msg) {
-                var containerId = TYPE_TO_CONTAINER[msg.message_type] || "chat-general";
-                var box = document.getElementById(containerId);
-                if (box) { drawMessage(msg, box); }
-            });
-            Object.keys(TYPE_TO_CONTAINER).forEach(function (k) {
-                var b = document.getElementById(TYPE_TO_CONTAINER[k]);
-                if (b) { b.scrollTop = b.scrollHeight; }
-            });
-        })
-        .catch(function () { /* history is optional */ });
+    function csrfToken() {
+        var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : "";
     }
-
+    function deleteMessage(msg, scope) {
+        if (!confirm(scope === "everyone" ? "Delete this message for everyone?" : "Delete this message for you only?")) return;
+        fetch("/api/chat/delete", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json","X-CSRFToken":csrfToken()}, body:JSON.stringify({room_code:APP.roomCode, id:msg.id, scope:scope})})
+        .then(function(r){return r.json().then(function(d){if(!r.ok || !d.ok) throw new Error(d.error || "Delete failed");});})
+        .then(function(){loadHistory();}).catch(function(e){toast(e.message || "Delete failed");});
+    }
+    function addDeleteMenu(row,msg) {
+        var menu=document.createElement("details"); menu.className="chat-delete-menu";
+        var trigger=document.createElement("summary"); trigger.textContent="⋮"; trigger.title="Message options"; trigger.setAttribute("aria-label","Message options"); menu.appendChild(trigger);
+        function option(label,scope){var b=document.createElement("button"); b.type="button"; b.textContent=label; b.onclick=function(){menu.open=false;deleteMessage(msg,scope);}; menu.appendChild(b);}
+        option("Delete for me","me");
+        if (!msg.deleted_for_all && Number(msg.user_id) === Number(APP.user.id)) option("Delete for everyone","everyone");
+        row.appendChild(menu);
+    }
+    var loading=false, again=false, signature=null;
+    function loadHistory() {
+        if(loading){again=true;return;} loading=true;
+        fetch("/api/room/" + encodeURIComponent(APP.roomCode) + "/messages", {credentials:"same-origin",cache:"no-store"})
+        .then(function(r){if(!r.ok) throw new Error("Chat history unavailable");return r.json();})
+        .then(function(d){
+            var list=d.messages || [], next=JSON.stringify(list);
+            if(next===signature)return; signature=next;
+            Object.keys(TYPE_TO_CONTAINER).forEach(function(k){
+                var box=document.getElementById(TYPE_TO_CONTAINER[k]); if(!box)return;
+                var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<70, oldTop=box.scrollTop;
+                box.replaceChildren(); list.filter(function(m){return m.message_type===k;}).forEach(function(m){drawMessage(m,box);});
+                box.scrollTop=atBottom?box.scrollHeight:oldTop;
+            });
+        }).catch(function(){}).finally(function(){loading=false;if(again){again=false;loadHistory();}});
+    }
+    socket.on("chat_new", loadHistory);
+    socket.on("chat_deleted", loadHistory);
+    socket.on("room_joined", loadHistory);
     document.addEventListener("DOMContentLoaded", loadHistory);
+    setInterval(function(){if(!document.hidden)loadHistory();},8000);
 
     /* Wire chat forms via data attributes (no inline JS in templates). */
     document.addEventListener("DOMContentLoaded", function () {
@@ -173,8 +185,8 @@
         upload.addEventListener("change", function () {
             var file = upload.files && upload.files[0];
             if (!file) { return; }
-            if (file.size > 3 * 1024 * 1024) {
-                toast("Image too large (max 3 MB)");
+            if (file.size > 1536 * 1024) {
+                toast("Image too large (max 1.5 MB)");
                 return;
             }
             var reader = new FileReader();

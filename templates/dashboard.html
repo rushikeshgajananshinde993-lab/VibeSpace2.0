@@ -24,7 +24,7 @@
                 <button class="btn btn-ghost btn-sm" type="button" data-shortcuts title="Keyboard shortcuts">?</button>
                 <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
                 <span class="avatar" data-avatar="{{ user.username }}" title="{{ user.username }}">{{ user.username[0]|upper }}</span>
-                <a class="btn btn-outline btn-sm" href="{{ url_for('logout') }}">Log out</a>
+                <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin:0;">{{ csrf_input }}<button type="submit" class="btn btn-outline btn-sm">Log out</button></form>
             </div>
         </div>
     </header>

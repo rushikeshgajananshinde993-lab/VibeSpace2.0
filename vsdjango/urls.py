@@ -2,7 +2,7 @@
 from django.urls import path, re_path
 from django.contrib.staticfiles.views import serve as static_serve
 
-from core import views
+from core import views, vibe_requested
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -64,6 +64,8 @@ urlpatterns = [
 
     path("api/files/<str:room_code>", views.api_files, name="api_room_files"),
 
+    path("api/chat/delete", vibe_requested.chat_delete, name="chat_delete"),
+    path("api/import/file", vibe_requested.file_import, name="file_import"),
     path("rt/poll", views.rt_poll, name="rt_poll"),
     path("rt/emit", views.rt_emit, name="rt_emit"),
 

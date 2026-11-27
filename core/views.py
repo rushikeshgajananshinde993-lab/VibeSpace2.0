@@ -11,7 +11,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, csrf_protect, ensure_csrf_cookie
+from django.views.decorators.http import require_POST
+from django.middleware.csrf import rotate_token
 
 import ai_engine
 import code_runner
@@ -109,7 +111,7 @@ def health(request):
     return JsonResponse({"status": "ok", "app": config.APP_NAME})
 
 
-@csrf_exempt
+@csrf_protect
 def register(request):
     if user(request):
         return redirect(safe_next(request))
@@ -137,6 +139,8 @@ def register(request):
             role = "admin" if database.count_users() == 0 else "user"
             if database.create_user(username, email, make_password(password), role):
                 u = database.get_user_by_username(username)
+                request.session.flush()
+                rotate_token(request)
                 request.session["user_id"] = u["id"]
                 request.session["username"] = u["username"]
                 request.session["role"] = u["role"]
@@ -145,7 +149,7 @@ def register(request):
     return render(request, "register.html", ctx(request, error=error, next_url=safe_next(request)))
 
 
-@csrf_exempt
+@csrf_protect
 def login(request):
     if user(request):
         return redirect(safe_next(request))
@@ -173,6 +177,8 @@ def login(request):
         if not valid:
             error = "Invalid username or password."
         else:
+            request.session.flush()
+            rotate_token(request)
             request.session["user_id"] = u["id"]
             request.session["username"] = u["username"]
             request.session["role"] = u["role"]
@@ -181,6 +187,8 @@ def login(request):
     return render(request, "login.html", ctx(request, error=error, next_url=safe_next(request)))
 
 
+@require_POST
+@csrf_protect
 def logout(request):
     request.session.flush()
     return redirect("/")
@@ -267,6 +275,7 @@ def join(request, room_code=None):
 
 
 @login_required
+@ensure_csrf_cookie
 def editor(request, room_code):
     u = user(request)
     room = database.get_room_by_code(room_code.upper())
@@ -276,7 +285,7 @@ def editor(request, room_code):
     if not access:
         return HttpResponse("Forbidden", status=403)
     files = ensure_files(room)
-    paths = [f["path"] for f in files if f["kind"] == "file"]
+    paths = [f["path"] for f in files if f["kind"] == "file" and f["language"] != "image"]
     active = safe_path(request.GET.get("file", ""))
     if not active or active not in paths:
         active = paths[0] if paths else ""
@@ -323,7 +332,7 @@ def work_history(request, room_id):
         request, room=room, access=access_of(room, u), is_owner=(access_of(room, u) == "owner"),
         shares=database.get_shares_for_room(room_id), versions=database.get_versions(room_id),
         activity=database.get_activity(room_id, limit=300), notes=database.get_notes(room_id, limit=100),
-        messages=database.get_messages(room_id, limit=50), members=database.get_room_members(room_id),
+        messages=database.get_messages(room_id, limit=50, user_id=u["id"]), members=database.get_room_members(room_id),
         submissions=subs,
     ))
 
@@ -391,7 +400,7 @@ def api_versions(request, room_code):
 @login_required
 def api_messages(request, room_code):
     room, err = room_for(request, room_code)
-    return err or JsonResponse({"messages": database.get_messages(room["id"], limit=100)})
+    return err or JsonResponse({"messages": database.get_messages(room["id"], limit=100, user_id=uid(request))})
 
 
 @login_required
@@ -660,7 +669,11 @@ def api_export(request, room_code):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
-            z.writestr(f["path"], f["content"] or "")
+            if f["language"] == "image":
+                import base64
+                z.writestr(f["path"], base64.b64decode(f["content"].split(",", 1)[1]))
+            else:
+                z.writestr(f["path"], f["content"] or "")
         z.writestr("README.txt", "VibeSpace export\nRoom: %s\nFiles: %d\n" % (room["name"], len(files)))
     buf.seek(0)
     resp = HttpResponse(buf.getvalue(), content_type="application/zip")
@@ -750,6 +763,7 @@ def rt_poll(request):
     info = ({"id": u["id"], "name": u["username"], "role": u["role"], "access": access}
             if u else None)
     events, cursor = rt.poll(code, since, sid=sid, info=info)
+    events = [dict(e, data={}) if e["event"] == "chat_new" else e for e in events]
     result = {"ok": True, "events": events, "cursor": cursor}
     if since < 0 or since > cursor:
         result["snapshot"] = {"files": ensure_files(room), "members": rt.touch_presence(code, sid, info), "access": access, "read_only": access == "view"}

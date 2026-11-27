@@ -146,3 +146,14 @@ if "django.middleware.clickjacking.XFrameOptionsMiddleware" not in MIDDLEWARE:
     MIDDLEWARE.append(
         "django.middleware.clickjacking.XFrameOptionsMiddleware"
     )
+
+
+# VibeSpace targeted upgrade v1
+# Auth cookies are not accessible to browser scripts. HTTPS only on Render.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = (os.environ.get("RENDER", "").lower() == "true" or bool(os.environ.get("RENDER_EXTERNAL_HOSTNAME")))
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SESSION_COOKIE_AGE = 2592000
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or SECRET_KEY

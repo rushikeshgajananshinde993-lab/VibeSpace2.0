@@ -75,7 +75,7 @@
             <span class="online-count" id="online-count" title="Collaborators online">1 online</span>
             <span class="user-chip">{{ user.username }}{% if user.role == 'admin' %} &middot; admin{% endif %}</span>
             <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
-            <a class="btn btn-xs btn-outline" href="{{ url_for('logout') }}">Logout</a>
+            <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin:0;">{{ csrf_input }}<button type="submit" class="btn btn-xs btn-outline">Logout</button></form>
         </div>
     </header>
 
@@ -96,6 +96,10 @@
             <div class="explorer-actions">
                 <button class="icon-btn" id="new-file-btn" title="New file">+ New File</button>
                 <button class="icon-btn" id="new-folder-btn" title="New folder">+ New Folder</button>
+                <button type="button" class="icon-btn" id="import-files-btn">Import Files</button>
+                <button type="button" class="icon-btn" id="import-folder-btn">Import Folder</button>
+                <input id="import-files-input" type="file" multiple hidden>
+                <input id="import-folder-input" type="file" webkitdirectory multiple hidden>
                 <span class="explorer-hint" title="Quick open">Ctrl+P</span>
             </div>
             <form id="new-entry-form" hidden style="padding:8px;">

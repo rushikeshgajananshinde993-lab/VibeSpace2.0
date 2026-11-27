@@ -166,6 +166,7 @@
     function openFile(path) {
         var f = byPath(path);
         if (!f || f.kind !== "file") { return; }
+        if (f.language === "image") { showImportedImage(f); return; }
         if (path !== activePath) {
             activePath = path;
             APP.activePath = path;
@@ -211,7 +212,7 @@
             activePath = null;
         }
         if (!activePath) {
-            var first = files.filter(function (f) { return f.kind === "file"; })[0];
+            var first = files.filter(function (f) { return f.kind === "file" && f.language !== "image"; })[0];
             if (first) { activePath = first.path; APP.activePath = first.path; }
         }
         if (activePath && tabs.indexOf(activePath) === -1) { tabs.push(activePath); }
@@ -368,6 +369,33 @@
             if (e.target === qo) { quickOpenHide(); }
         });
     }
+
+    function showImportedImage(f) {
+        var dlg=document.createElement("dialog"); dlg.className="vs-import-image";
+        var title=document.createElement("div"); title.textContent=f.path;
+        var img=document.createElement("img"); img.src=f.content; img.alt=f.path;
+        var btn=document.createElement("button"); btn.type="button"; btn.className="btn btn-xs"; btn.textContent="Close"; btn.onclick=function(){dlg.close();};
+        dlg.append(title,img,btn); document.body.appendChild(dlg); dlg.addEventListener("close",function(){dlg.remove();}); dlg.showModal();
+    }
+    async function importSelected(input, folderMode) {
+        var chosen=Array.from(input.files || []); input.value="";
+        if(!chosen.length || APP.readOnly)return;
+        var dir=selectedDir, ok=0, failed=[];
+        if(chosen.length>50){toast("Select up to 50 files at a time");return;}
+        var m=document.cookie.match(/(?:^|; )csrftoken=([^;]+)/), token=m?decodeURIComponent(m[1]):"";
+        for(var f of chosen){
+            var rel=folderMode?(f.webkitRelativePath || f.name):f.name;
+            var path=dir?dir+"/"+rel:rel;
+            if(rel.split("/").some(function(p){return p.startsWith(".") || ["node_modules","venv","__pycache__"].includes(p.toLowerCase());})){failed.push(rel);continue;}
+            var fd=new FormData(); fd.append("room_code",APP.roomCode);fd.append("path",path);fd.append("file",f);
+            try{var r=await fetch("/api/import/file",{method:"POST",credentials:"same-origin",headers:{"X-CSRFToken":token},body:fd});var d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"Import failed");applyFileList(d.files);ok++;}catch(e){failed.push(rel+": "+e.message);}
+        }
+        toast(ok+" imported; "+failed.length+" skipped/failed");
+        if(failed.length)alert("Not imported:\n"+failed.slice(0,15).join("\n"));
+    }
+    document.addEventListener("DOMContentLoaded",function(){
+        [["import-files-btn","import-files-input",false],["import-folder-btn","import-folder-input",true]].forEach(function(a){var b=document.getElementById(a[0]),i=document.getElementById(a[1]);if(!b||!i)return;if(APP.readOnly){b.hidden=true;return;}b.onclick=function(){i.click();};i.onchange=function(){importSelected(i,a[2]);};});
+    });
 
     /* ---------- toolbar + keyboard wiring ---------- */
     document.addEventListener("DOMContentLoaded", function () {

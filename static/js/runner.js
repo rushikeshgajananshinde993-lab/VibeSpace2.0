@@ -68,10 +68,34 @@
 
     /* Wrap a bare CSS or JS file in a runnable HTML document so the
      * Preview tab is useful for every template, not just 'html'. */
+    function resolveRoomAsset(ref, from) {
+        if(!ref || /^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith("//") || ref.startsWith("#"))return null;
+        try {
+            var base=new URL(from || "index.html","https://room.invalid/");
+            var url=new URL(ref,base);
+            if(url.origin!=="https://room.invalid")return null;
+            var path=decodeURIComponent(url.pathname.slice(1));
+            return (APP.files||[]).find(function(f){return f.kind==="file" && f.path===path;})||null;
+        }catch(e){return null;}
+    }
+    function rewriteCSS(code,from) {
+        return code.replace(/url\(\s*(["']?)(.*?)\1\s*\)/gi,function(all,q,ref){var f=resolveRoomAsset(ref,from);return f && f.language==="image"?'url("'+f.content+'")':all;});
+    }
+    function roomHTML(code,from) {
+        var doc=new DOMParser().parseFromString(code,"text/html");
+        doc.querySelectorAll("base,meta[http-equiv]").forEach(function(n){n.remove();});
+        doc.querySelectorAll("[src],[poster]").forEach(function(el){["src","poster"].forEach(function(attr){var f=resolveRoomAsset(el.getAttribute(attr),from);if(f && f.language==="image"){el.setAttribute(attr,f.content);}else if(f && el.tagName==="SCRIPT" && f.language==="javascript"){el.setAttribute(attr,"data:text/javascript;charset=utf-8,"+encodeURIComponent(f.content));}});});
+        doc.querySelectorAll('link[rel="stylesheet"][href]').forEach(function(el){var f=resolveRoomAsset(el.getAttribute("href"),from);if(f && f.language==="css"){var style=doc.createElement("style");style.textContent=rewriteCSS(f.content,f.path).replace(/<\/style/gi,"<\\/style");el.replaceWith(style);}});
+        doc.querySelectorAll("style").forEach(function(el){el.textContent=rewriteCSS(el.textContent,from).replace(/<\/style/gi,"<\\/style");});
+        doc.querySelectorAll("[style]").forEach(function(el){el.setAttribute("style",rewriteCSS(el.getAttribute("style"),from));});
+        // Prevent preview scripts from calling app APIs or accessing its session.
+        var meta=doc.createElement("meta");meta.httpEquiv="Content-Security-Policy";meta.content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline' data: https:; script-src 'unsafe-inline' data:; font-src data: https:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(meta);
+        return "<!doctype html>"+doc.documentElement.outerHTML;
+    }
     function buildPreviewDocument() {
         var code = window.VS.getCode();
         var lang = window.VS.language;
-        if (lang === "html") { return code; }
+        if (lang === "html") { return roomHTML(code, APP.activePath || "index.html"); }
         if (lang === "css") {
             return "<!DOCTYPE html><html><head><meta charset='utf-8'><style>\n" +
                 code + "\n</style></head><body>\n" +
@@ -94,6 +118,7 @@
     function runPreview() {
         var iframe = document.getElementById("preview-frame");
         if (!iframe) { return; }
+        iframe.setAttribute("sandbox", "allow-scripts allow-modals");
         iframe.srcdoc = buildPreviewDocument();
         showPreview();
         toast("Preview refreshed");

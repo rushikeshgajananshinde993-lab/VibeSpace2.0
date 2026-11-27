@@ -22,6 +22,7 @@
     };
 
     var languageMap = {
+        plaintext: "plaintext",
         python: "python",
         html: "html",
         css: "css",

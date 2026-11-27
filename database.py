@@ -134,6 +134,11 @@ CREATE TABLE IF NOT EXISTS room_files (
     UNIQUE(room_id, path)
 );
 
+CREATE TABLE IF NOT EXISTS hidden_messages (
+    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY(message_id,user_id)
+);
 CREATE INDEX IF NOT EXISTS idx_messages_room ON messages(room_id);
 CREATE INDEX IF NOT EXISTS idx_members_room ON room_members(room_id);
 CREATE INDEX IF NOT EXISTS idx_versions_room ON code_versions(room_id);
@@ -175,6 +180,7 @@ def _migrate(conn):
     """
     additions = [
         ("room_members", "access_level", "TEXT NOT NULL DEFAULT 'edit'"),
+        ("messages", "deleted_for_all", "INTEGER NOT NULL DEFAULT 0"),
     ]
     for table, column, definition in additions:
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(%s)" % table)}
@@ -382,14 +388,36 @@ def add_message(room_id, user_id, username, message_type, content):
         conn.close()
 
 
-def get_messages(room_id, limit=100):
+def get_messages(room_id, limit=100, user_id=None):
     conn = connect()
     try:
         rows = conn.execute(
-            "SELECT * FROM messages WHERE room_id = ? ORDER BY id DESC LIMIT ?",
-            (room_id, limit),
+            "SELECT m.* FROM messages m WHERE m.room_id = ? AND NOT EXISTS "
+            "(SELECT 1 FROM hidden_messages h WHERE h.message_id=m.id AND h.user_id=?) "
+            "ORDER BY m.id DESC LIMIT ?", (room_id, user_id, limit)
         ).fetchall()
         return list(reversed([dict(r) for r in rows]))
+    finally:
+        conn.close()
+
+
+def delete_chat_message(room_id, message_id, user_id, scope):
+    conn = connect()
+    try:
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM messages WHERE room_id=? AND id=?", (room_id,message_id)).fetchone()
+            if not row:
+                return False
+            if scope == "everyone":
+                if row["user_id"] != user_id:
+                    return False
+                conn.execute("UPDATE messages SET content=?, deleted_for_all=1 WHERE id=?", ("This message was deleted", message_id))
+            elif scope == "me":
+                conn.execute("INSERT OR IGNORE INTO hidden_messages(message_id,user_id) VALUES(?,?)", (message_id,user_id))
+            else:
+                return False
+        return True
     finally:
         conn.close()
 
@@ -780,20 +808,21 @@ def ensure_folder_chain(room_id, folder_path):
 
 def update_file(room_id, path, content, language=None):
     """Auto-save: write the latest content of one file. Returns True if saved."""
+    if language == "image": return False
     conn = connect()
     try:
         if language:
             cur = conn.execute(
                 "UPDATE room_files SET content = ?, language = ?, "
                 "updated_at = datetime('now', 'localtime') "
-                "WHERE room_id = ? AND path = ? AND kind = 'file'",
+                "WHERE room_id = ? AND path = ? AND kind = 'file' AND language != 'image'",
                 (content, language, room_id, path),
             )
         else:
             cur = conn.execute(
                 "UPDATE room_files SET content = ?, "
                 "updated_at = datetime('now', 'localtime') "
-                "WHERE room_id = ? AND path = ? AND kind = 'file'",
+                "WHERE room_id = ? AND path = ? AND kind = 'file' AND language != 'image'",
                 (content, room_id, path),
             )
         conn.commit()

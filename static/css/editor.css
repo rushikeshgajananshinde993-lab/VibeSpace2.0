@@ -732,3 +732,16 @@ body.read-only .tree-actions { display: none !important; }
     text-decoration: none;
 }
 
+
+
+/* VibeSpace message controls and imported image preview */
+.chat-msg { position: relative; padding-right: 28px; }
+.chat-delete-menu { position:absolute; right:5px; top:5px; z-index:4; }
+.chat-delete-menu summary { cursor:pointer; list-style:none; padding:2px 7px; color:inherit; }
+.chat-delete-menu[open] { min-width:155px; background:#182235; color:#fff; border:1px solid #475569; border-radius:8px; box-shadow:0 4px 14px #0006; }
+.chat-delete-menu button { display:block; width:100%; text-align:left; border:0; padding:8px; background:transparent; color:inherit; cursor:pointer; }
+.chat-delete-menu button:hover { background:#334155; }
+.explorer-actions { flex-wrap:wrap; }
+.vs-import-image { max-width:90vw; max-height:90vh; color:white; background:#101827; border:1px solid #475569; border-radius:12px; padding:16px; }
+.vs-import-image::backdrop { background:rgba(0,0,0,.85); }
+.vs-import-image img { display:block; max-width:85vw; max-height:70vh; object-fit:contain; margin:12px auto; }

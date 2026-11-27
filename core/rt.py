@@ -172,7 +172,7 @@ def handle(request, event, data):
         if not isinstance(content, str) or not content.strip():
             return
         saved = database.add_message(room["id"], u["id"], u["username"], msg_type, content[:3 * 1024 * 1024])
-        emit_event(code, "chat_new", saved)
+        emit_event(code, "chat_new", {"id": saved["id"]} if saved else {})
         return
 
     if event == "code_change":
