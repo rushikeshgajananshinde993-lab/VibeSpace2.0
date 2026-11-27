@@ -60,11 +60,11 @@
             <div class="card card-hover">
                 <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v4M9 21H5a2 2 0 0 1-2-2v-4M21 3l-7 7M3 21l7-7"/></svg></div>
                 <h3>Join a room</h3>
-                <p style="color:var(--muted); font-size:.9rem; margin-bottom:18px;">Enter the private room code a teammate shared with you to join with edit access.</p>
+                <p style="color:var(--muted); font-size:.9rem; margin-bottom:18px;">Enter a room code or paste a complete invitation link.</p>
                 <form method="GET" action="{{ url_for('join_room_page') }}">
                     <div class="field">
-                        <label for="room-code">Room code</label>
-                        <input type="text" id="room-code" name="code" placeholder="e.g. A1B2C3D4E5F6" style="text-transform:uppercase; letter-spacing:.12em;" required>
+                        <label for="room-code">Room code or invite link</label>
+                        <input type="text" id="room-code" name="code" placeholder="Enter code or invite link" style="text-transform:uppercase; letter-spacing:.12em;" required>
                     </div>
                     <button type="submit" class="btn btn-outline">Join room</button>
                 </form>

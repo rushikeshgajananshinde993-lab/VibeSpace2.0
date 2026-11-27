@@ -217,14 +217,40 @@ def room_create(request):
 @login_required
 def join(request, room_code=None):
     u = user(request)
-    code = (room_code or request.GET.get("code") or request.POST.get("code") or "").upper().strip()
+    from urllib.parse import urlsplit, parse_qs
+
+    raw = (room_code or request.GET.get("code") or request.POST.get("code") or "").strip()
+    token = request.GET.get("token")
+
+    if raw.lower().startswith(("https://", "http://")) or raw.startswith("/"):
+        parsed = urlsplit(raw)
+        parts = parsed.path.strip("/").split("/")
+        query = parse_qs(parsed.query)
+
+        if len(parts) == 2 and parts[0].lower() == "s":
+            return redirect("share_landing", token=parts[1].lower())
+
+        if len(parts) == 2 and parts[0].lower() in ("join", "room"):
+            raw = parts[1]
+        elif parts == ["join"]:
+            raw = query.get("code", [""])[0]
+        else:
+            raw = ""
+
+        token = query.get("token", [token])[0]
+
+    code = raw.upper().strip()
     room = database.get_room_by_code(code)
+
+    if not room and not token and raw:
+        share = database.get_share_by_token(raw.lower())
+        if share:
+            return redirect("share_landing", token=share["token"])
     if not room:
         return render(request, "dashboard.html", ctx(request, error="Room not found.",
                       my_rooms=database.get_rooms_for_user(u["id"]),
                       all_rooms=[], tool_status=code_runner.tool_status()))
     access = access_of(room, u)
-    token = request.GET.get("token")
     if token:
         share = database.get_share_by_token(token)
         if not share or share["room_id"] != room["id"] or share["revoked"] or (share.get("expires_at") and share["expires_at"] <= datetime.now().strftime("%Y-%m-%d %H:%M:%S")):
