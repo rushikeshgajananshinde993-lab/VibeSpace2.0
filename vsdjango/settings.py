@@ -107,3 +107,42 @@ SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = os.environ.get("RENDER") == "true"
+
+
+# VibeSpace Production Security
+
+IS_RENDER = (
+    os.environ.get("RENDER", "").lower() == "true"
+    or bool(os.environ.get("RENDER_EXTERNAL_HOSTNAME"))
+)
+
+DEBUG = not IS_RENDER
+
+if IS_RENDER:
+    ALLOWED_HOSTS = [
+        os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+    ]
+    ALLOWED_HOSTS += [
+        h.strip()
+        for h in os.environ.get("EXTRA_ALLOWED_HOSTS", "").split(",")
+        if h.strip()
+    ]
+    ALLOWED_HOSTS = [h for h in ALLOWED_HOSTS if h]
+
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 300
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+X_FRAME_OPTIONS = "DENY"
+
+if "django.middleware.clickjacking.XFrameOptionsMiddleware" not in MIDDLEWARE:
+    MIDDLEWARE.append(
+        "django.middleware.clickjacking.XFrameOptionsMiddleware"
+    )
