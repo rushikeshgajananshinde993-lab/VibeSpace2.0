@@ -47,6 +47,46 @@
         input.value = "";
     };
 
+
+    function openChatImage(src) {
+        var viewer = document.createElement("dialog");
+        viewer.className = "chat-image-viewer";
+
+        var photo = document.createElement("img");
+        photo.src = src;
+        photo.alt = "Shared photo";
+
+        var close = document.createElement("button");
+        close.className = "viewer-close";
+        close.textContent = "Close";
+        close.onclick = function () {
+            viewer.close();
+        };
+
+        var download = document.createElement("a");
+        download.className = "viewer-download";
+        download.href = src;
+        var match = /^data:image\/([a-z0-9]+)/i.exec(src);
+        var ext = match ? match[1] : "png";
+        download.download = "VibeSpace-Photo." + ext;
+        download.textContent = "Download";
+
+        viewer.appendChild(photo);
+        viewer.appendChild(close);
+        viewer.appendChild(download);
+
+        viewer.addEventListener("click", function(e) {
+            if (e.target === viewer) viewer.close();
+        });
+
+        viewer.addEventListener("close", function() {
+            viewer.remove();
+        });
+
+        document.body.appendChild(viewer);
+        viewer.showModal();
+    }
+
     function drawMessage(msg, box) {
         var row = document.createElement("div");
         row.className = "chat-msg";
@@ -60,7 +100,18 @@
             img.src = msg.content;
             img.alt = "Shared image";
             row.appendChild(who);
-            row.appendChild(img);
+
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "chat-image-button";
+            button.title = "Click to open photo";
+            button.setAttribute("aria-label", "Open shared photo");
+            button.onclick = function () {
+                openChatImage(img.src);
+            };
+            button.appendChild(img);
+            row.appendChild(button);
+
         } else {
             var txt = document.createElement("div");
             txt.className = "chat-text";
