@@ -179,6 +179,7 @@ def _migrate(conn):
     exists, so an old database file needs a small ALTER TABLE pass.
     """
     additions = [
+        ("users", "display_name", "TEXT"),
         ("room_members", "access_level", "TEXT NOT NULL DEFAULT 'edit'"),
         ("messages", "deleted_for_all", "INTEGER NOT NULL DEFAULT 0"),
     ]
@@ -211,6 +212,42 @@ def get_user_by_username(username):
     try:
         row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
         return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def get_login_user(identifier):
+    conn = connect()
+    try:
+        if "@" in identifier:
+            rows = conn.execute("SELECT * FROM users WHERE lower(email)=lower(?)", (identifier,)).fetchall()
+        else:
+            row = conn.execute("SELECT * FROM users WHERE username=?", (identifier,)).fetchone()
+            if row:
+                return dict(row)
+            rows = conn.execute("SELECT * FROM users WHERE lower(username)=lower(?)", (identifier,)).fetchall()
+        return dict(rows[0]) if len(rows) == 1 else None
+    finally:
+        conn.close()
+
+
+def create_named_user(name, email, password_hash, role="user"):
+    import re, uuid
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT 1 FROM users WHERE lower(email)=lower(?)", (email,)).fetchone():
+            return None
+        base = re.sub(r"[^a-zA-Z0-9_-]", "_", name).strip("_-").lower()[:20] or "user"
+        if len(base) < 3:
+            base = "user_" + base
+        username = base
+        while conn.execute("SELECT 1 FROM users WHERE lower(username)=lower(?)", (username,)).fetchone():
+            username = base[:11] + "_" + uuid.uuid4().hex[:8]
+        cur = conn.execute("INSERT INTO users (username,email,password_hash,role,display_name) VALUES (?,?,?,?,?)", (username,email,password_hash,role,name))
+        row = conn.execute("SELECT * FROM users WHERE id=?", (cur.lastrowid,)).fetchone()
+        conn.commit()
+        return dict(row)
     finally:
         conn.close()
 

@@ -28,7 +28,7 @@
             <h2>Build better,<br><span class="gradient-text">together.</span></h2>
             <p>One account gives you rooms, live collaboration, instant code execution and an offline AI reviewer — all in one portable app.</p>
             <div class="auth-bullets">
-                <div class="auth-bullet"><span>&#10003;</span> Your first account becomes the admin</div>
+                <div class="auth-bullet"><span>&#10003;</span> Same display names are allowed; use your own email</div>
                 <div class="auth-bullet"><span>&#10003;</span> Share rooms with view or edit links</div>
                 <div class="auth-bullet"><span>&#10003;</span> Works offline, no subscription required</div>
             </div>
@@ -45,8 +45,8 @@
                     {{ csrf_input }}
                     <input type="hidden" name="next" value="{{ next_url }}">
                     <div class="field">
-                        <label for="username">Username</label>
-                        <input type="text" id="username" name="username" placeholder="3–20 letters or numbers" autocomplete="username" required autofocus>
+                        <label for="username">Display name</label>
+                        <input type="text" id="username" name="username" placeholder="Your full name" maxlength="60" autocomplete="name" required autofocus>
                     </div>
                     <div class="field">
                         <label for="email">Email</label>

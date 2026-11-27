@@ -121,31 +121,27 @@ def register(request):
         email = (request.POST.get("email") or "").strip()
         password = request.POST.get("password") or ""
         confirm = request.POST.get("confirm") or ""
-        if len(username) < 3 or len(username) > 20:
-            error = "Username must be between 3 and 20 characters."
-        elif not all(c.isalnum() or c in "_-" for c in username):
-            error = "Username can only contain letters, numbers, _ and -."
+        if not 2 <= len(username) <= 60 or not username.isprintable():
+            error = "Enter a display name between 2 and 60 characters."
         elif "@" not in email or "." not in email:
             error = "Please enter a valid email address."
         elif len(password) < 4:
             error = "Password must be at least 4 characters."
         elif password != confirm:
             error = "Passwords do not match."
-        elif database.get_user_by_username(username):
-            error = "That username is already taken."
         else:
             # Django's own password hasher (salted PBKDF2).
             from django.contrib.auth.hashers import make_password
-            role = "admin" if database.count_users() == 0 else "user"
-            if database.create_user(username, email, make_password(password), role):
-                u = database.get_user_by_username(username)
+            u = database.create_named_user(username, email, make_password(password))
+            if u:
                 request.session.flush()
                 rotate_token(request)
                 request.session["user_id"] = u["id"]
                 request.session["username"] = u["username"]
                 request.session["role"] = u["role"]
+                request.session.set_expiry(2592000)
                 return redirect(safe_next(request))
-            error = "Something went wrong while creating the account."
+            error = "An account with this email already exists. Please log in."
     return render(request, "register.html", ctx(request, error=error, next_url=safe_next(request)))
 
 
@@ -158,7 +154,7 @@ def login(request):
         username = (request.POST.get("username") or "").strip()
         password = request.POST.get("password") or ""
         from django.contrib.auth.hashers import check_password, make_password
-        u = database.get_user_by_username(username)
+        u = database.get_login_user(username)
         valid = False
         if u:
             try:
@@ -175,14 +171,14 @@ def login(request):
                 except Exception:
                     valid = False
         if not valid:
-            error = "Invalid username or password."
+            error = "Invalid email, username or password."
         else:
             request.session.flush()
             rotate_token(request)
             request.session["user_id"] = u["id"]
             request.session["username"] = u["username"]
             request.session["role"] = u["role"]
-            request.session.set_expiry(60 * 60 * 24 * 30)
+            request.session.set_expiry(2592000)
             return redirect(safe_next(request))
     return render(request, "login.html", ctx(request, error=error, next_url=safe_next(request)))
 

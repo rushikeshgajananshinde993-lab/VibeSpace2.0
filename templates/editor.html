@@ -73,7 +73,7 @@
             <a class="btn btn-xs btn-outline" href="/" title="Go to home page">&#8962; Home</a>
             <a class="btn btn-xs btn-outline" href="/dashboard">Dashboard</a>
             <span class="online-count" id="online-count" title="Collaborators online">1 online</span>
-            <span class="user-chip">{{ user.username }}{% if user.role == 'admin' %} &middot; admin{% endif %}</span>
+            <span class="user-chip">{{ user.display_name or user.username }}{% if user.role == 'admin' %} &middot; admin{% endif %}</span>
             <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
             <form method="post" action="{{ url_for('logout') }}" style="display:inline;margin:0;">{{ csrf_input }}<button type="submit" class="btn btn-xs btn-outline">Logout</button></form>
         </div>
