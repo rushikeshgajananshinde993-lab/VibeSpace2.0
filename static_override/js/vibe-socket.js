@@ -34,7 +34,7 @@
         this.connected = true;
         this.id = newId();
         this._handlers = {};
-        this._cursor = 0;
+        this._cursor = -1;
         this._polling = false;
         this._timer = null;
         this._stopped = false;
@@ -113,6 +113,7 @@
                         self.connected = true;
                         self._fire("connect", {});
                     }
+                    if (result.snapshot) { self._cursor = result.cursor; self._fire("room_joined", result.snapshot); }
                     var events = (result && result.events) || [];
                     for (var i = 0; i < events.length; i++) {
                         var item = events[i];

@@ -100,8 +100,11 @@ def poll(code, since=0, sid=None, info=None):
         if sid:
             touch_presence(code, sid, info)
         events = [e for e in _streams.get(code, []) if e["id"] > since]
-        cursor = max([e["id"] for e in _streams.get(code, [])] or [since])
-        return events[:200], cursor
+        cursor = max([e["id"] for e in _streams.get(code, [])] or [0])
+        if since < 0 or since > cursor:
+            return [], cursor
+        batch = events[:200]
+        return batch, batch[-1]["id"] if batch else cursor
 
 
 def emit_activity(room_id, row):
@@ -136,6 +139,9 @@ def handle(request, event, data):
     u = database.get_user_by_id(uid) if uid else None
     access = database.get_member_access(room["id"], uid) if uid else None
 
+    if not access:
+        return
+
     if event == "room_join":
         if not u:
             emit_event(code, "room_error", {"msg": "Please log in first"})
@@ -147,12 +153,7 @@ def handle(request, event, data):
         members = touch_presence(code, sid, {
             "id": u["id"], "name": u["username"], "role": u["role"], "access": access,
         })
-        emit_event(code, "room_joined", {
-            "members": members,
-            "files": ensure_files(room),
-            "access": access,
-            "read_only": access == "view",
-        }, sender_sid=sid)
+        # Polling snapshots initialize the joining client; do not replay full files to other tabs.
         return
 
     if event == "room_leave":

@@ -27,7 +27,7 @@ TEMPLATES = {
             "def greet(name):\n"
             "    return f\"Hello, {name}!\"\n"
             "\n"
-            "name = input(\"Enter your name: \")\n"
+            "name = \"VibeSpace\"\n"
             "print(greet(name))\n"
         ),
     },

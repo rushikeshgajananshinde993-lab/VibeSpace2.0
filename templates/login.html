@@ -14,7 +14,7 @@
     <header class="topbar">
         <div class="topbar-inner">
             <a class="logo" href="{{ url_for('home') }}"><span class="logo-mark">V</span><span>{{ app_name }}</span></a>
-            <nav class="nav"><a class="nav-link" href="{{ url_for('home') }}">Home</a><a class="nav-link" href="{{ url_for('register') }}">Register</a></nav>
+            <nav class="nav"><a class="nav-link" href="{{ url_for('home') }}">Home</a><a class="nav-link" href="{{ url_for('register', next=next_url) }}">Register</a></nav>
             <div class="nav-actions">
                 <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
             </div>
@@ -42,7 +42,7 @@
                 {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
 
                 <form method="POST" action="{{ url_for('login') }}">
-                    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                    <input type="hidden" name="next" value="{{ next_url }}">
                     <div class="field">
                         <label for="username">Username</label>
                         <input type="text" id="username" name="username" placeholder="Your username" autocomplete="username" required autofocus>
@@ -58,7 +58,7 @@
                     <button type="submit" class="btn btn-primary btn-lg">Log in <span aria-hidden="true">&rarr;</span></button>
                 </form>
 
-                <p class="auth-foot">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+                <p class="auth-foot">New here? <a href="{{ url_for('register', next=next_url) }}">Create an account</a></p>
             </div>
         </div>
     </main>

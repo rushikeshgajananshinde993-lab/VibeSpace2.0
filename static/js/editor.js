@@ -111,15 +111,16 @@
             if (saveBtn) { saveBtn.disabled = true; saveBtn.title = "View-only access"; }
         }
 
-        var debounceTimer = null;
+        var debounceTimers = {};
         editor.onDidChangeModelContent(function () {
             if (applyingRemote) { return; }
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(function () {
-                var ev = new CustomEvent("vibe:code-changed", {
-                    detail: { code: editor.getValue(), language: APP.language }
-                });
-                document.dispatchEvent(ev);
+            var path = window.FILES && FILES.getActivePath();
+            if (!path || APP.readOnly) { return; }
+            var code = editor.getValue(), language = APP.language;
+            FILES.remember(path, code, language);
+            clearTimeout(debounceTimers[path]);
+            debounceTimers[path] = setTimeout(function () {
+                document.dispatchEvent(new CustomEvent("vibe:code-changed", {detail:{path:path,code:code,language:language}}));
             }, 150);
         });
 
@@ -146,7 +147,10 @@
     /* ---- Toolbar: template selector ---- */
     document.getElementById("template-select").addEventListener("change", function () {
         var lang = this.value;
-        if (!lang) { return; }
+        if (!lang || APP.readOnly) { this.value = ""; return; }
+        var path = window.FILES && FILES.getActivePath();
+        if (!path) { toast("Create or open a file first"); return; }
+        if (window.VS.getCode().trim() && !confirm("Replace the current file with this starter?")) { this.value = ""; return; }
         fetch("/api/template", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -155,9 +159,10 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data.ok && window.VS) {
-                window.VS.setCode(data.code);
-                window.VS.setLang(data.language);
-                toast("Template loaded: " + lang);
+                return fetch("/api/file/save", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room_code:APP.roomCode,path:path,content:data.code,language:data.language,sid:window.SOCKET && SOCKET.id})}).then(function(r){return r.json();}).then(function(saved){
+                    if(!saved.ok){throw new Error(saved.error || "Save failed");} FILES.remember(path,data.code,data.language);
+                    if(FILES.getActivePath()===path){VS.setCode(data.code);VS.setLang(data.language);} toast("Template loaded: " + lang);
+                });
             }
         })
         .catch(function () { toast("Could not load template"); });
@@ -173,6 +178,7 @@
     /* ---- Copy link ---- */
     document.getElementById("copy-link-btn").addEventListener("click", function () {
         var link = window.location.origin + "/join/" + APP.roomCode;
+        if (["localhost", "127.0.0.1", "0.0.0.0"].indexOf(location.hostname) !== -1) { prompt("Localhost works only on this device. Use the LAN IP or deployed URL in this link:", link); return; }
 
         // Clipboard API can be denied (insecure origin, embedded browser,
         // strict permissions). Always fall back instead of throwing.

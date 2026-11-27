@@ -70,6 +70,8 @@
         </div>
 
         <div class="e-user">
+            <a class="btn btn-xs btn-outline" href="/" title="Go to home page">&#8962; Home</a>
+            <a class="btn btn-xs btn-outline" href="/dashboard">Dashboard</a>
             <span class="online-count" id="online-count" title="Collaborators online">1 online</span>
             <span class="user-chip">{{ user.username }}{% if user.role == 'admin' %} &middot; admin{% endif %}</span>
             <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span class="theme-icon">&#9782;</span></button>
@@ -92,10 +94,16 @@
                 <span class="explorer-room">{{ room.name }}</span>
             </div>
             <div class="explorer-actions">
-                <button class="icon-btn" id="new-file-btn" title="New file">+ File</button>
-                <button class="icon-btn" id="new-folder-btn" title="New folder">+ Folder</button>
+                <button class="icon-btn" id="new-file-btn" title="New file">+ New File</button>
+                <button class="icon-btn" id="new-folder-btn" title="New folder">+ New Folder</button>
                 <span class="explorer-hint" title="Quick open">Ctrl+P</span>
             </div>
+            <form id="new-entry-form" hidden style="padding:8px;">
+                <label for="new-entry-name" id="new-entry-label">New file</label>
+                <input class="tree-input" id="new-entry-name" required maxlength="80" style="width:100%; box-sizing:border-box; margin:6px 0;" autocomplete="off">
+                <button class="btn btn-xs" type="submit">Create</button>
+                <button class="btn btn-xs btn-outline" type="button" id="cancel-new-entry">Cancel</button>
+            </form>
             <div class="explorer-tree" id="file-tree"></div>
         </aside>
 

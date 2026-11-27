@@ -31,7 +31,6 @@ urlpatterns = [
     path("api/activity/<str:room_code>", views.api_activity, name="api_activity"),
     path("api/version/save", views.api_version_save, name="api_version_save"),
     path("api/version/restore", views.api_version_restore, name="api_version_restore"),
-    path("api/files/<str:room_code>", views.api_files, name="api_room_files"),
     path("api/file/create", views.api_file_create, name="api_file_create"),
     path("api/file/save", views.api_file_save, name="api_file_save"),
     path("api/file/rename", views.api_file_rename, name="api_file_rename"),
@@ -62,6 +61,8 @@ urlpatterns = [
     path("api/files/rename", views.api_file_rename, name="api_file_rename_alias"),
     path("api/files/delete", views.api_file_delete, name="api_file_delete_alias"),
     path("api/files/save", views.api_file_save, name="api_file_save_alias"),
+
+    path("api/files/<str:room_code>", views.api_files, name="api_room_files"),
 
     path("rt/poll", views.rt_poll, name="rt_poll"),
     path("rt/emit", views.rt_emit, name="rt_emit"),

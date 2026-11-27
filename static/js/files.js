@@ -231,8 +231,8 @@
         post("/api/files/create", { room_code: APP.roomCode, kind: kind, path: path })
             .then(function (d) {
                 if (!d.ok) { toast(d.error || "Could not create"); return; }
-                applyFileList(d.files);
                 expanded[dir] = true;
+                applyFileList(d.files);
                 if (kind === "file") { openFile(d.path); }
                 toast((kind === "folder" ? "Folder" : "File") + " created: " + name);
             })
@@ -309,31 +309,16 @@
 
     /* ---------- inline "new file / new folder" input ---------- */
     function startCreate(kind) {
-        var box = document.getElementById("file-tree");
-        if (!box) { return; }
-        var holder = document.createElement("div");
-        holder.className = "tree-row creating";
-        holder.style.paddingLeft = (10 + selectedDir.split("/").filter(Boolean).length * 14) + "px";
-        var input = document.createElement("input");
-        input.className = "tree-input";
-        input.placeholder = kind === "folder" ? "folder name..." : "file name (e.g. app.py)...";
-        holder.appendChild(input);
-        box.insertBefore(holder, box.firstChild);
-        input.focus();
-
-        function done(create) {
-            /* single-fire: removing the focused input fires blur -> done() again */
-            if (done.fired) { return; }
-            done.fired = true;
-            var name = input.value.trim();
-            holder.remove();
-            if (create && name) { createEntry(kind, name, selectedDir); }
-        }
-        input.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") { done(true); }
-            if (e.key === "Escape") { done(false); }
-        });
-        input.addEventListener("blur", function () { done(true); });
+        if (APP.readOnly) { return; }
+        var form = document.getElementById("new-entry-form"), input = document.getElementById("new-entry-name");
+        var dir = selectedDir;
+        form.hidden = false;
+        document.getElementById("new-entry-label").textContent = (kind === "folder" ? "New folder" : "New file") + (dir ? " in " + dir : " at root");
+        input.placeholder = kind === "folder" ? "e.g. src" : "e.g. app.py";
+        input.value = ""; input.focus();
+        form.onsubmit = function(e) { e.preventDefault(); var name=input.value.trim(); if(!validName(name)){toast("Invalid name");return;} form.hidden=true;createEntry(kind,name,dir); };
+        document.getElementById("cancel-new-entry").onclick = function(){form.hidden=true;};
+        input.onkeydown=function(e){if(e.key==="Escape"){form.hidden=true;}};
     }
 
     /* ---------- quick open (Ctrl+P) ---------- */
@@ -423,8 +408,7 @@
         /* "Saved" flash = auto-save feedback in the status bar */
         document.addEventListener("vibe:code-changed", function () {
             markSaved("Saving…");
-            clearTimeout(openFile._saveT);
-            openFile._saveT = setTimeout(function () { markSaved("Saved ✓"); }, 500);
+
         });
     });
 
@@ -449,6 +433,7 @@
 
     /* ---------- public API used by collaboration.js ---------- */
     window.FILES = {
+        remember: function(path, code, language) { var f = byPath(path); if(f) { f.content = code; f.language = language; } },
         load: applyFileList,                       // full refresh from the server
         getActivePath: function () { return activePath; },
         getContent: function (path) {

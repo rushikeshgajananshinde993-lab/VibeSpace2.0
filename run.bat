@@ -12,11 +12,12 @@ if not "%~1"=="" set PORT=%~1
 echo.
 echo   VibeSpace (Django)
 echo   Open: http://127.0.0.1:%PORT%/
+echo   Other devices: use this PC LAN IP on the same Wi-Fi.
 echo   Stop: press Ctrl+C in this window
 echo.
 "%PY%" "%~dp0manage.py" migrate --noinput
 if errorlevel 1 goto :fail
-"%PY%" "%~dp0manage.py" runserver 127.0.0.1:%PORT% --noreload
+"%PY%" "%~dp0manage.py" runserver 0.0.0.0:%PORT% --noreload
 if errorlevel 1 goto :fail
 exit /b 0
 :fail

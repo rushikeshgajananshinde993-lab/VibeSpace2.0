@@ -94,15 +94,10 @@
      * file to auto-save, and teammates know which tab to refresh.
      */
     document.addEventListener("vibe:code-changed", function (e) {
-        if (!socket || !socket.connected || readOnly) { return; }
-        var path = (window.FILES && FILES.getActivePath()) || null;
+        if (readOnly) { return; }
+        var path = e.detail.path || (window.FILES && FILES.getActivePath()) || null;
         if (!path) { return; }
-        socket.emit("code_change", {
-            code: APP.roomCode,
-            path: path,
-            content: e.detail.code,
-            language: e.detail.language || APP.language
-        });
+        fetch("/api/file/save", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({room_code:APP.roomCode,path:path,content:e.detail.code,language:e.detail.language || APP.language,sid:socket && socket.id})}).then(function(r){return r.json();}).then(function(result){if(!result.ok){throw new Error(result.error || "Save failed");} var el=document.getElementById("sb-saved"); if(el){el.textContent="Saved ✓";}}).catch(function(){var el=document.getElementById("sb-saved"); if(el){el.textContent="Save failed";} toast("Could not save file");});
     });
 
     /* ---- Send cursor moves ---- */

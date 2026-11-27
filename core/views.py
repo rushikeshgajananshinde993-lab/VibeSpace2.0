@@ -6,7 +6,8 @@ import uuid
 import zipfile
 from datetime import datetime
 from functools import wraps
-from django.conf import settings
+from urllib.parse import urlencode
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -38,7 +39,7 @@ def user(request):
 def safe_next(request):
     """Only allow local redirects (never an external site)."""
     target = request.POST.get("next") or request.GET.get("next") or ""
-    if target.startswith("/") and not target.startswith("//"):
+    if target.startswith("/") and url_has_allowed_host_and_scheme(target, allowed_hosts=set()):
         return target
     return "/dashboard"
 
@@ -46,8 +47,8 @@ def safe_next(request):
 def login_required(fn):
     @wraps(fn)
     def wrap(request, *a, **kw):
-        if not uid(request):
-            return redirect("/login?next=" + request.path)
+        if not user(request):
+            return redirect("/login?" + urlencode({"next": request.get_full_path()}))
         return fn(request, *a, **kw)
     return wrap
 
@@ -110,8 +111,8 @@ def health(request):
 
 @csrf_exempt
 def register(request):
-    if uid(request):
-        return redirect("/dashboard")
+    if user(request):
+        return redirect(safe_next(request))
     error = None
     if request.method == "POST":
         username = (request.POST.get("username") or "").strip()
@@ -141,13 +142,13 @@ def register(request):
                 request.session["role"] = u["role"]
                 return redirect(safe_next(request))
             error = "Something went wrong while creating the account."
-    return render(request, "register.html", ctx(request, error=error))
+    return render(request, "register.html", ctx(request, error=error, next_url=safe_next(request)))
 
 
 @csrf_exempt
 def login(request):
-    if uid(request):
-        return redirect("/dashboard")
+    if user(request):
+        return redirect(safe_next(request))
     error = None
     if request.method == "POST":
         username = (request.POST.get("username") or "").strip()
@@ -177,7 +178,7 @@ def login(request):
             request.session["role"] = u["role"]
             request.session.set_expiry(60 * 60 * 24 * 30 if request.POST.get("remember") else 0)
             return redirect(safe_next(request))
-    return render(request, "login.html", ctx(request, error=error))
+    return render(request, "login.html", ctx(request, error=error, next_url=safe_next(request)))
 
 
 def logout(request):
@@ -191,7 +192,7 @@ def dashboard(request):
     return render(request, "dashboard.html", ctx(
         request,
         my_rooms=database.get_rooms_for_user(u["id"]),
-        all_rooms=database.get_all_rooms()[:10],
+        all_rooms=[],
         tool_status=code_runner.tool_status(),
     ))
 
@@ -200,40 +201,42 @@ def dashboard(request):
 @login_required
 def room_create(request):
     u = user(request)
+    if request.method != "POST":
+        return redirect("/dashboard")
     name = (request.POST.get("name") or "").strip() or "New Room"
-    code = uuid.uuid4().hex[:6].upper()
+    code = uuid.uuid4().hex[:12].upper()
     while database.get_room_by_code(code):
-        code = uuid.uuid4().hex[:6].upper()
+        code = uuid.uuid4().hex[:12].upper()
     room = database.create_room(code, name[:60], owner_id=u["id"])
     database.add_room_member(room["id"], user_id=u["id"], access_level="edit")
     database.log_activity(room["id"], u["id"], u["username"], "work_created", "Created the work '%s'" % name)
+    ensure_files(room)
     return redirect("/room/" + room["room_code"])
 
 
 @login_required
 def join(request, room_code=None):
     u = user(request)
-    code = (room_code or request.GET.get("code") or "").upper().strip()
+    code = (room_code or request.GET.get("code") or request.POST.get("code") or "").upper().strip()
     room = database.get_room_by_code(code)
     if not room:
         return render(request, "dashboard.html", ctx(request, error="Room not found.",
                       my_rooms=database.get_rooms_for_user(u["id"]),
-                      all_rooms=database.get_all_rooms()[:10], tool_status=code_runner.tool_status()))
+                      all_rooms=[], tool_status=code_runner.tool_status()))
     access = access_of(room, u)
     token = request.GET.get("token")
-    if access is None and token:
+    if token:
         share = database.get_share_by_token(token)
-        if share and share["room_id"] == room["id"] and not share["revoked"]:
+        if not share or share["room_id"] != room["id"] or share["revoked"] or (share.get("expires_at") and share["expires_at"] <= datetime.now().strftime("%Y-%m-%d %H:%M:%S")):
+            return HttpResponse("Invalid, expired or revoked invite.", status=403)
+        if access is None:
             access = share["permission"]
             database.add_room_member(room["id"], user_id=u["id"], display_name=u["username"], access_level=access)
             database.touch_share(share["id"])
-    if access is None:
-        return render(request, "dashboard.html", ctx(request,
-                      error="You do not have access to this work. Ask the owner for a share link.",
-                      my_rooms=database.get_rooms_for_user(u["id"]),
-                      all_rooms=database.get_all_rooms()[:10], tool_status=code_runner.tool_status()))
-    if not database.is_room_member(room["id"], u["id"]):
-        database.add_room_member(room["id"], user_id=u["id"], access_level="edit")
+    elif access is None:
+        # The room code is an edit invitation; do not publish codes to nonmembers.
+        access = "edit"
+        database.add_room_member(room["id"], user_id=u["id"], display_name=u["username"], access_level=access)
     return redirect("/room/" + room["room_code"])
 
 
@@ -304,7 +307,7 @@ def share_landing(request, token):
     if not share:
         return render(request, "share.html", ctx(request, share=None, room=None)), 404
     room = database.get_room_by_id(share["room_id"])
-    if share["revoked"] or not room:
+    if share["revoked"] or not room or (share.get("expires_at") and share["expires_at"] <= datetime.now().strftime("%Y-%m-%d %H:%M:%S")):
         return render(request, "share.html", ctx(request, share=share, room=room, revoked=True)), 410
     if uid(request) and database.is_room_member(room["id"], uid(request)):
         return redirect("/room/" + room["room_code"])
@@ -441,14 +444,21 @@ def api_file_create(request):
         return JsonResponse({"error": "That name already exists"}, status=400)
     parent = path.rsplit("/", 1)[0] if "/" in path else ""
     if parent:
+        parts = parent.split("/")
+        for i in range(1, len(parts) + 1):
+            existing = database.get_file(room["id"], "/".join(parts[:i]))
+            if existing and existing["kind"] != "folder":
+                return JsonResponse({"error": "A file cannot contain another file"}, status=400)
         database.ensure_folder_chain(room["id"], parent)
     lang = "python" if kind == "file" else ""
     if kind == "file":
         ext = path.rsplit(".", 1)[-1].lower()
         lang = {"py": "python", "html": "html", "css": "css", "js": "javascript",
                 "java": "java", "cs": "csharp"}.get(ext, "python")
-    database.create_file(room["id"], kind, path, "", lang)
+    if not database.create_file(room["id"], kind, path, "", lang):
+        return JsonResponse({"error": "That name already exists"}, status=409)
     database.log_activity(room["id"], u["id"], u["username"], "file_created", "Created %s '%s'" % (kind, path))
+    rt.emit_event(room["room_code"], "file_list_update", {"files": database.get_room_files(room["id"])})
     return JsonResponse({"ok": True, "files": database.get_room_files(room["id"]), "path": path})
 
 
@@ -465,6 +475,7 @@ def api_file_save(request):
         return JsonResponse({"error": "File missing or too large"}, status=400)
     if not database.update_file(room["id"], path, content, d.get("language")):
         return JsonResponse({"error": "File not found"}, status=404)
+    rt.emit_event(room["room_code"], "code_update", {"path": path, "content": content, "language": d.get("language"), "by": user(request)["username"]}, sender_sid=d.get("sid"))
     return JsonResponse({"ok": True})
 
 
@@ -481,6 +492,7 @@ def api_file_rename(request):
         return JsonResponse({"error": "Not found"}, status=404)
     database.rename_file(room["id"], old, new)
     database.log_activity(room["id"], u["id"], u["username"], "file_renamed", "Renamed '%s' to '%s'" % (old, new))
+    rt.emit_event(room["room_code"], "file_list_update", {"files": database.get_room_files(room["id"])})
     return JsonResponse({"ok": True, "files": database.get_room_files(room["id"])})
 
 
@@ -498,18 +510,13 @@ def api_file_delete(request):
     database.delete_file(room["id"], path)
     database.log_activity(room["id"], u["id"], u["username"], "file_deleted", "Deleted '%s'" % path)
     ensure_files(room)
+    rt.emit_event(room["room_code"], "file_list_update", {"files": database.get_room_files(room["id"])})
     return JsonResponse({"ok": True, "files": database.get_room_files(room["id"])})
 
 
 @csrf_exempt
 @login_required
 def api_run(request):
-    if not settings.DEBUG:
-        return JsonResponse({
-            "ok": False,
-            "stdout": "",
-            "stderr": "Code execution disabled on hosted demo."
-        }, status=403)
     u = user(request)
     d = body(request)
     room, err = room_for(request, d.get("room_code"), edit=True)
@@ -712,10 +719,15 @@ def rt_poll(request):
     u = user(request)
     room = database.get_room_by_code(str(code or "").upper())
     access = database.get_member_access(room["id"], u["id"]) if (room and u) else None
+    if not access:
+        return JsonResponse({"error": "No room access"}, status=403)
     info = ({"id": u["id"], "name": u["username"], "role": u["role"], "access": access}
             if u else None)
     events, cursor = rt.poll(code, since, sid=sid, info=info)
-    return JsonResponse({"ok": True, "events": events, "cursor": cursor})
+    result = {"ok": True, "events": events, "cursor": cursor}
+    if since < 0 or since > cursor:
+        result["snapshot"] = {"files": ensure_files(room), "members": rt.touch_presence(code, sid, info), "access": access, "read_only": access == "view"}
+    return JsonResponse(result)
 
 
 @csrf_exempt
